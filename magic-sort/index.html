@@ -225,12 +225,23 @@
 <script>
 "use strict";
 /* ---------- config ---------- */
+/* Palette ordered so consecutive picks are far apart in hue & lightness —
+   each level uses consecutive entries, so colors never blend together */
 const PALETTE = [
-  {c:'#ff4d6d'},{c:'#ff9e2c'},{c:'#ffd93d'},{c:'#4ade80'},
-  {c:'#22d3ee'},{c:'#4f7cff'},{c:'#a855f7'},{c:'#ff5fd2'},
-  {c:'#b8f135'},{c:'#2dd4bf'},{c:'#c2854f'},{c:'#8f9bff'}
+  {c:'#ff4757'}, // red
+  {c:'#22d3ee'}, // cyan
+  {c:'#ffd60a'}, // yellow
+  {c:'#7c3aed'}, // deep purple
+  {c:'#2ecc71'}, // green
+  {c:'#ff8c1a'}, // orange
+  {c:'#3b82f6'}, // blue
+  {c:'#ff7ecb'}, // light pink
+  {c:'#a3e635'}, // lime
+  {c:'#b5651d'}, // brown
+  {c:'#f1f5f9'}, // white
+  {c:'#14b8a6'}  // teal
 ];
-const SYMBOLS = ['❤️','🍊','⭐','🍀','💧','🫐','🍇','🌸','🍏','🐢','🌰','🌙'];
+const SYMBOLS = ['❤️','💧','⭐','🍇','🍀','🍊','🫐','🌸','🍏','🌰','👻','🐢'];
 const MODES = {
   tiny:   {label:'Tiny Wizards',   ages:'Ages 3–5',  emoji:'🐣', cap:3, base:2, every:2, max:5,  empties:3, symbols:true,  desc:'Big bottles, few colors, and picture clues on every drop'},
   junior: {label:'Junior Wizards', ages:'Ages 6–9',  emoji:'🧙', cap:4, base:4, every:2, max:9,  empties:2, symbols:false, desc:'The classic magic-sort adventure'},
