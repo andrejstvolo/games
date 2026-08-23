@@ -2,12 +2,77 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="refresh" content="0; url=magic-sort/">
-<title>Games</title>
-<style>body{font-family:sans-serif;background:#241040;color:#fff;display:flex;min-height:100vh;align-items:center;justify-content:center;flex-direction:column;gap:16px}a{color:#ffd93d;font-size:22px}</style>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Magic Games — Fun for Kids</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body {
+    font-family:'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: radial-gradient(1200px 800px at 50% -10%, #3b1d6e 0%, #241040 45%, #150826 100%);
+    color:#fff; min-height:100vh; display:flex; flex-direction:column; align-items:center;
+    justify-content:center; padding:30px 16px; user-select:none;
+  }
+  #stars { position:fixed; inset:0; pointer-events:none; z-index:0; }
+  .star { position:absolute; background:#fff; border-radius:50%; opacity:.7; animation:twinkle linear infinite; }
+  @keyframes twinkle { 0%,100%{opacity:.15; transform:scale(.7);} 50%{opacity:.9; transform:scale(1.2);} }
+  header { text-align:center; margin-bottom:34px; z-index:1; }
+  h1 {
+    font-size:clamp(30px,6vw,48px);
+    background:linear-gradient(90deg,#ffd93d,#ff7ecb,#7c3aed,#22d3ee);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    filter:drop-shadow(0 0 16px rgba(168,85,247,.55));
+  }
+  header p { color:rgba(255,255,255,.65); margin-top:8px; font-size:15px; }
+  #games { display:flex; gap:20px; flex-wrap:wrap; justify-content:center; z-index:1; }
+  .game {
+    display:block; text-decoration:none; color:#fff; width:230px;
+    background:linear-gradient(160deg,rgba(255,255,255,.13),rgba(255,255,255,.05));
+    border:2px solid rgba(255,255,255,.25); border-radius:22px;
+    padding:26px 20px; text-align:center; transition:.2s; cursor:pointer;
+  }
+  .game:hover { transform:translateY(-6px) scale(1.03); border-color:#ffd93d; box-shadow:0 12px 40px rgba(255,217,61,.28); }
+  .game .emo { font-size:56px; }
+  .game h2 { margin:12px 0 4px; font-size:21px; }
+  .game p { color:rgba(255,255,255,.7); font-size:13px; line-height:1.5; }
+  .game .play {
+    display:inline-block; margin-top:14px; font-weight:700; font-size:14px; color:#241040;
+    background:linear-gradient(90deg,#ffd93d,#ff9e2c); border-radius:999px; padding:8px 22px;
+  }
+  footer { margin-top:36px; color:rgba(255,255,255,.4); font-size:12px; z-index:1; }
+</style>
 </head>
 <body>
-<h1>🎮 Games</h1>
-<a href="magic-sort/">▶ Play Magic Sort</a>
+<div id="stars"></div>
+<header>
+  <h1>✨ Magic Games ✨</h1>
+  <p>Pick a game and play — made for kids of all ages!</p>
+</header>
+<div id="games">
+  <a class="game" href="magic-sort/">
+    <div class="emo">🧪</div>
+    <h2>Magic Sort</h2>
+    <p>Pour glowing potions between bottles and sort every color. Three age modes!</p>
+    <span class="play">▶ Play</span>
+  </a>
+  <a class="game" href="gem-kingdom/">
+    <div class="emo">💎</div>
+    <h2>Gem Kingdom</h2>
+    <p>Swap fruits and gems, match 3 or more, blast rockets and rainbows!</p>
+    <span class="play">▶ Play</span>
+  </a>
+</div>
+<footer>More games coming soon 🎮</footer>
+<script>
+(function(){
+  const wrap = document.getElementById('stars');
+  for(let i = 0; i < 55; i++){
+    const s = document.createElement('div');
+    s.className = 'star';
+    const sz = 1 + Math.random() * 2.4;
+    s.style.cssText = `left:${Math.random()*100}%; top:${Math.random()*100}%; width:${sz}px; height:${sz}px; animation-duration:${2+Math.random()*3.5}s; animation-delay:${Math.random()*3}s;`;
+    wrap.appendChild(s);
+  }
+})();
+</script>
 </body>
 </html>
