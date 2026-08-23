@@ -197,6 +197,7 @@
   <button id="tubeBtn">🧪 +Tube <b id="tubeCount">1</b></button>
   <button id="restartBtn">⟳ Restart</button>
   <button id="agesBtn">🧒 Ages</button>
+  <button id="fsBtn">⛶ Full screen</button>
   <button id="soundBtn">🔊</button>
 </div>
 <div id="boardWrap"><div id="board"></div></div>
@@ -710,6 +711,31 @@ $('nextBtn').addEventListener('click', () => {
   generateLevel(level);
   buildBoard();
 });
+
+/* ---------- fullscreen (tablet-friendly) ---------- */
+function fsElement(){
+  return document.fullscreenElement || document.webkitFullscreenElement || null;
+}
+function updateFsBtn(){
+  $('fsBtn').textContent = fsElement() ? '✕ Exit full screen' : '⛶ Full screen';
+}
+function toggleFullscreen(){
+  if(fsElement()){
+    const exit = document.exitFullscreen || document.webkitExitFullscreen;
+    if(exit) exit.call(document);
+  }else{
+    const el = document.documentElement;
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if(!req){ toast('Full screen not supported on this device'); return; }
+    const p = req.call(el);
+    if(p && p.catch) p.catch(() => toast('Full screen not available here'));
+  }
+}
+if(!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen))
+  $('fsBtn').style.display = 'none';
+document.addEventListener('fullscreenchange', updateFsBtn);
+document.addEventListener('webkitfullscreenchange', updateFsBtn);
+$('fsBtn').addEventListener('click', toggleFullscreen);
 
 const savedMode = localStorage.getItem('magicsort_mode');
 if(savedMode && MODES[savedMode]) startMode(savedMode);
