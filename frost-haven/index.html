@@ -2,7 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#2a6db5">
+<link rel="manifest" href="../manifest.json">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
 <title>Frost Haven — Cozy Survival City Builder for Kids</title>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
@@ -12,8 +18,8 @@
   body {
     font-family:'Baloo 2','Segoe UI',system-ui,sans-serif;
     background:linear-gradient(180deg,#7fb8e8 0%,#a8d4f0 45%,#e0f2f8 100%);
-    min-height:100vh; display:flex; flex-direction:column; align-items:center;
-    overflow-x:hidden; user-select:none; color:#33415c;
+    min-height:100dvh; display:flex; flex-direction:column; align-items:center;
+    overflow-x:hidden; user-select:none; -webkit-user-select:none; color:#33415c; overscroll-behavior:none; touch-action:manipulation;
   }
   .flake { position:fixed; top:-4%; pointer-events:none; z-index:0; opacity:.8; animation:snowfall linear infinite; }
   @keyframes snowfall { to { transform:translateY(112vh) rotate(300deg); } }
@@ -200,7 +206,9 @@ const MODES = {
   junior: {label:'Snow Scouts',  ages:'Ages 6–9',  emoji:'🧒', nightT:-16, dayT:0,  decay:1,    wood:90,  coal:45, food:26, pop0:4,
            desc:'The classic Frost Haven adventure'},
   master: {label:'Frost Masters',ages:'Ages 10+',  emoji:'🧑‍🎓', nightT:-26, dayT:-6, decay:1.35, wood:65,  coal:32, food:18, pop0:5,
-           desc:'Bitter nights, scarce coal — real survival'}
+           desc:'Bitter nights, scarce coal — real survival'},
+  blizzard:{label:'Blizzard Elders',ages:'Adults',  emoji:'🧊', nightT:-36, dayT:-12, decay:1.85, wood:45,  coal:22, food:10, pop0:4,
+           desc:'Brutal cold, few hands, scarce supplies — survival for grown-ups'}
 };
 
 const BUILD = {
