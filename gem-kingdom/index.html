@@ -179,6 +179,7 @@
   <button id="restartBtn">⟳ Restart</button>
   <button id="agesBtn">🧒 Ages</button>
   <button id="fsBtn">⛶ Full screen</button>
+  <button id="musicBtn">🎵 Music: off</button>
   <button id="soundBtn">🔊</button>
 </div>
 <div id="boardWrap">
@@ -934,6 +935,38 @@ window.addEventListener('resize', () => { if(cfg){ buildCells(); layoutAll(); } 
 const savedMode = localStorage.getItem('gemking_mode');
 if(savedMode && MODES[savedMode]) startMode(savedMode);
 else showModeSelect();
+</script>
+<video id="bgMusic" style="display:none" playsinline></video>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
+<script>
+/* ---------- background music (HLS stream) ---------- */
+const MUSIC_URL = 'https://in.arenahd.eu/memfs/4175bef3-2d3c-47b8-b58b-e3832ff49ab0.m3u8';
+let musicOn = localStorage.getItem('mg_music') === 'on';
+let hls = null;
+function initMusic(){
+  const v = document.getElementById('bgMusic');
+  if(v.canPlayType('application/vnd.apple.mpegurl')) v.src = MUSIC_URL;
+  else if(window.Hls && Hls.isSupported()){
+    hls = new Hls();
+    hls.loadSource(MUSIC_URL);
+    hls.attachMedia(v);
+  }
+}
+function updateMusicBtn(){
+  document.getElementById('musicBtn').textContent = musicOn ? '🎵 Music: on' : '🎵 Music: off';
+}
+function toggleMusic(){
+  const v = document.getElementById('bgMusic');
+  musicOn = !musicOn;
+  localStorage.setItem('mg_music', musicOn ? 'on' : 'off');
+  if(musicOn){
+    if(!v.src && !hls) initMusic();
+    v.play().catch(() => { musicOn = false; localStorage.setItem('mg_music','off'); });
+  } else v.pause();
+  updateMusicBtn();
+}
+document.getElementById('musicBtn').addEventListener('click', toggleMusic);
+updateMusicBtn();
 </script>
 </body>
 </html>
