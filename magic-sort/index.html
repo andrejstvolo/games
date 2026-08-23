@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Magic Sort — Water Sort Puzzle for Kids</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; }
+  body {
+    font-family:'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: radial-gradient(1200px 800px at 50% -10%, #3b1d6e 0%, #241040 45%, #150826 100%);
+    color:#fff; min-height:100vh; display:flex; flex-direction:column; align-items:center;
+    overflow-x:hidden; user-select:none;
+  }
+  #stars { position:fixed; inset:0; pointer-events:none; z-index:0; }
+  .star { position:absolute; background:#fff; border-radius:50%; opacity:.7; animation:twinkle linear infinite; }
+  @keyframes twinkle { 0%,100%{opacity:.15; transform:scale(.7);} 50%{opacity:.9; transform:scale(1.2);} }
+
+  header { text-align:center; padding:20px 12px 6px; z-index:1; }
+  h1 {
+    font-size:clamp(24px,5vw,38px); letter-spacing:1px;
+    background:linear-gradient(90deg,#ffd93d,#ff5fd2,#a855f7,#22d3ee);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    filter:drop-shadow(0 0 14px rgba(168,85,247,.55));
+  }
+  .stats { display:flex; gap:10px; justify-content:center; margin-top:10px; flex-wrap:wrap; }
+  .stats span {
+    background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.25);
+    padding:5px 14px; border-radius:999px; font-size:13px; font-weight:600;
+  }
+  #levelBadge { color:#ffd93d; }
+  #modeBadge { color:#7ef0c9; }
+
+  .toolbar { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; padding:12px 8px 4px; z-index:1; }
+  .toolbar button {
+    font-family:inherit; font-size:14px; font-weight:600; color:#fff; cursor:pointer;
+    background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.3);
+    border-radius:999px; padding:8px 14px; transition:.15s;
+  }
+  .toolbar button:hover:not(:disabled){ background:rgba(255,255,255,.25); transform:translateY(-1px); }
+  .toolbar button:disabled{ opacity:.35; cursor:not-allowed; }
+  .toolbar b { color:#ffd93d; margin-left:2px; }
+
+  #boardWrap { flex:1; display:flex; align-items:center; justify-content:center; width:100%; padding:20px 8px 30px; z-index:1; }
+  #board {
+    display:flex; flex-wrap:wrap; justify-content:center; align-items:flex-end;
+    gap:26px 18px; max-width:680px; padding-top:40px;
+  }
+
+  /* ---------- bottles ---------- */
+  .tube { position:relative; width:54px; height:180px; cursor:pointer; transition:transform .25s ease; }
+  #board.tiny .tube { width:68px; height:186px; }
+  .glass {
+    position:absolute; inset:0;
+    border:3px solid rgba(255,255,255,.7); border-top:none;
+    border-radius:0 0 24px 24px;
+    background:rgba(255,255,255,.07);
+    box-shadow:inset 0 0 12px rgba(255,255,255,.08), 0 4px 12px rgba(0,0,0,.35);
+  }
+  .glass::before {
+    content:''; position:absolute; top:-3px; left:-3px; right:-3px; height:8px;
+    border:3px solid rgba(255,255,255,.7); border-bottom:none; border-radius:6px 6px 0 0;
+  }
+  .liquid {
+    position:absolute; left:4px; right:4px; top:11px; bottom:4px;
+    display:flex; flex-direction:column-reverse; gap:2px;
+  }
+  .seg {
+    border-radius:3px; background:var(--c);
+    box-shadow:inset 0 2px 4px rgba(255,255,255,.35), inset 0 -3px 6px rgba(0,0,0,.28);
+    display:flex; align-items:center; justify-content:center;
+    font-size:15px; overflow:hidden;
+  }
+  #board.tiny .seg { font-size:21px; }
+  .seg .sym { line-height:1; filter:drop-shadow(0 1px 1px rgba(0,0,0,.35)); pointer-events:none; }
+  .seg:last-child { border-radius:8px 8px 3px 3px; }
+  .seg.pop { animation:pop .18s ease; transform-origin:bottom; }
+  @keyframes pop { 0%{transform:scaleY(.3);} 60%{transform:scaleY(1.12);} 100%{transform:scaleY(1);} }
+
+  .tube.selected { animation:sway 1.3s ease-in-out infinite; }
+  @keyframes sway {
+    0%,100% { transform:translateY(-26px) rotate(-2.2deg); }
+    50%      { transform:translateY(-30px) rotate(2.2deg); }
+  }
+  .tube.selected .glass { box-shadow:0 0 18px rgba(255,217,61,.8), inset 0 0 12px rgba(255,255,255,.15); }
+  .tube.complete .glass { border-color:#ffd93d; box-shadow:0 0 16px rgba(255,217,61,.55), 0 4px 12px rgba(0,0,0,.35); animation:glowPulse 2s ease-in-out infinite; }
+  .tube.complete .glass::before { border-color:#ffd93d; }
+  @keyframes glowPulse { 0%,100%{box-shadow:0 0 12px rgba(255,217,61,.4);} 50%{box-shadow:0 0 24px rgba(255,217,61,.8);} }
+  .tube.hinted .glass { box-shadow:0 0 22px #22d3ee, 0 0 40px rgba(34,211,238,.5); border-color:#22d3ee; }
+  .tube.hinted .glass::before { border-color:#22d3ee; }
+  .tube.shake { animation:shake .3s ease; }
+  @keyframes shake { 0%,100%{transform:translateX(0);} 25%{transform:translateX(-5px);} 75%{transform:translateX(5px);} }
+
+  /* ---------- pour effects ---------- */
+  #stream {
+    position:fixed; width:9px; border-radius:99px; pointer-events:none; z-index:50;
+    transform-origin:top center; opacity:0;
+  }
+  #stream.flow {
+    background-image:repeating-linear-gradient(180deg, rgba(255,255,255,.55) 0 7px, rgba(255,255,255,0) 7px 14px);
+    animation:flowMove .22s linear infinite;
+  }
+  @keyframes flowMove { to { background-position-y:14px; } }
+  .drop {
+    position:fixed; width:7px; height:9px; border-radius:50% 50% 60% 60%;
+    z-index:51; pointer-events:none; animation:dropFall .5s ease-in forwards;
+  }
+  @keyframes dropFall { to { transform:translateY(44px) scale(.35); opacity:0; } }
+  .spark {
+    position:fixed; width:8px; height:8px; border-radius:50%;
+    background:#ffd93d; box-shadow:0 0 9px #ffd93d;
+    z-index:60; pointer-events:none; animation:sparkFly .7s ease-out forwards;
+  }
+  @keyframes sparkFly { to { transform:translate(var(--tx),var(--ty)) scale(.15); opacity:0; } }
+
+  .hint { text-align:center; color:rgba(255,255,255,.55); font-size:13px; padding:0 20px 18px; z-index:1; }
+
+  #toast {
+    position:fixed; bottom:70px; left:50%; transform:translateX(-50%) translateY(20px);
+    background:rgba(20,8,40,.92); border:1px solid rgba(255,255,255,.3); color:#ffd93d;
+    padding:10px 20px; border-radius:999px; font-size:15px; font-weight:600;
+    opacity:0; transition:.25s; pointer-events:none; z-index:70; white-space:nowrap;
+  }
+  #toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+  /* ---------- overlays ---------- */
+  .overlay {
+    position:fixed; inset:0; background:rgba(10,4,22,.82); backdrop-filter:blur(6px);
+    display:none; align-items:center; justify-content:center; z-index:80; padding:16px;
+  }
+  .overlay.show { display:flex; }
+  .card {
+    background:linear-gradient(160deg,#3b1d6e,#241040);
+    border:1px solid rgba(255,217,61,.5); border-radius:24px;
+    padding:38px 48px; text-align:center;
+    box-shadow:0 0 60px rgba(168,85,247,.5);
+    animation:cardIn .45s cubic-bezier(.2,1.4,.4,1);
+  }
+  @keyframes cardIn { 0%{transform:scale(.5); opacity:0;} 100%{transform:scale(1); opacity:1;} }
+  .card h2 { font-size:30px; margin-bottom:10px; color:#ffd93d; text-shadow:0 0 18px rgba(255,217,61,.6); }
+  .card p { color:rgba(255,255,255,.8); margin-bottom:22px; }
+  .card button {
+    font-family:inherit; font-size:17px; font-weight:700; color:#241040; cursor:pointer;
+    background:linear-gradient(90deg,#ffd93d,#ff9e2c); border:none;
+    padding:13px 34px; border-radius:999px; transition:.15s;
+    box-shadow:0 4px 18px rgba(255,158,44,.45);
+  }
+  .card button:hover { transform:scale(1.05); }
+
+  /* ---------- mode select ---------- */
+  #modeOverlay { z-index:85; }
+  .mwrap { text-align:center; max-width:760px; width:100%; position:relative; }
+  .mwrap h2 {
+    font-size:clamp(22px,4vw,32px); margin-bottom:6px;
+    background:linear-gradient(90deg,#ffd93d,#ff5fd2,#a855f7);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .mwrap > p { color:rgba(255,255,255,.7); margin-bottom:22px; font-size:14px; }
+  #modeCards { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; }
+  .mode-card {
+    background:linear-gradient(160deg,rgba(255,255,255,.13),rgba(255,255,255,.05));
+    border:2px solid rgba(255,255,255,.25); border-radius:20px;
+    padding:22px 16px; width:196px; cursor:pointer; transition:.2s;
+  }
+  .mode-card:hover { transform:translateY(-5px) scale(1.03); border-color:#ffd93d; box-shadow:0 10px 34px rgba(255,217,61,.28); }
+  .mode-card .emo { font-size:46px; }
+  .mode-card h3 { margin:8px 0 2px; font-size:19px; }
+  .mode-card .ages { color:#ffd93d; font-weight:700; font-size:13px; }
+  .mode-card .d { color:rgba(255,255,255,.72); font-size:12.5px; margin-top:8px; line-height:1.45; }
+  .mode-card .lv { margin-top:10px; font-size:12px; color:#7ef0c9; }
+  #modeClose {
+    position:absolute; top:-46px; right:0; font-size:15px; color:#fff; cursor:pointer;
+    background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.3);
+    border-radius:999px; padding:6px 16px; display:none;
+  }
+  #modeClose:hover { background:rgba(255,255,255,.28); }
+
+  .confetti { position:fixed; top:-16px; width:9px; height:15px; z-index:90; pointer-events:none; animation:fall linear forwards; border-radius:2px; }
+  @keyframes fall { to { transform:translateY(112vh) rotate(720deg); opacity:.5; } }
+</style>
+</head>
+<body>
+<div id="stars"></div>
+<header>
+  <h1>✨ Magic Sort ✨</h1>
+  <div class="stats">
+    <span id="modeBadge">🧙 Junior</span>
+    <span id="levelBadge">Level 1</span>
+    <span id="movesLabel">Moves: 0</span>
+  </div>
+</header>
+<div class="toolbar">
+  <button id="undoBtn">↺ Undo</button>
+  <button id="hintBtn">💡 Hint</button>
+  <button id="shuffleBtn">🔀 Shuffle <b id="shuffleCount">3</b></button>
+  <button id="tubeBtn">🧪 +Tube <b id="tubeCount">1</b></button>
+  <button id="restartBtn">⟳ Restart</button>
+  <button id="agesBtn">🧒 Ages</button>
+  <button id="soundBtn">🔊</button>
+</div>
+<div id="boardWrap"><div id="board"></div></div>
+<p class="hint">Tap a bottle to pick it up, then tap another to pour. You can only pour onto the same color (or into an empty bottle). Sort every color into its own bottle!</p>
+<div id="toast"></div>
+
+<div id="winOverlay" class="overlay">
+  <div class="card">
+    <h2>🎉 Level Complete!</h2>
+    <p id="winStats"></p>
+    <button id="nextBtn">Next Level ✨</button>
+  </div>
+</div>
+
+<div id="modeOverlay" class="overlay">
+  <div class="mwrap">
+    <button id="modeClose">✕ Keep playing</button>
+    <h2>Choose Your Magic Level</h2>
+    <p>Pick the adventure that fits your age — each has its own bottles, colors and saved progress!</p>
+    <div id="modeCards"></div>
+  </div>
+</div>
+
+<div id="stream"></div>
+<script>
+"use strict";
+/* ---------- config ---------- */
+const PALETTE = [
+  {c:'#ff4d6d'},{c:'#ff9e2c'},{c:'#ffd93d'},{c:'#4ade80'},
+  {c:'#22d3ee'},{c:'#4f7cff'},{c:'#a855f7'},{c:'#ff5fd2'},
+  {c:'#b8f135'},{c:'#2dd4bf'},{c:'#c2854f'},{c:'#8f9bff'}
+];
+const SYMBOLS = ['❤️','🍊','⭐','🍀','💧','🫐','🍇','🌸','🍏','🐢','🌰','🌙'];
+const MODES = {
+  tiny:   {label:'Tiny Wizards',   ages:'Ages 3–5',  emoji:'🐣', cap:3, base:2, every:2, max:5,  empties:3, symbols:true,  desc:'Big bottles, few colors, and picture clues on every drop'},
+  junior: {label:'Junior Wizards', ages:'Ages 6–9',  emoji:'🧙', cap:4, base:4, every:2, max:9,  empties:2, symbols:false, desc:'The classic magic-sort adventure'},
+  master: {label:'Master Wizards', ages:'Ages 10+',  emoji:'🧝', cap:4, base:6, every:1, max:12, empties:2, symbols:false, desc:'Many colors, sneaky puzzles — real brain magic'}
+};
+const PRAISE = ['Great job! 🌟','Amazing! ✨','You did it! 🎉','Super sorting! 💫','Brilliant! 🏆','Magic! 🔮'];
+
+const $ = id => document.getElementById(id);
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function shuffleArr(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+const copyTubes = t => t.map(x => x.slice());
+
+let mode = null, cfg = null, cap = 4;
+let level = 1, tubes = [], colorsInPlay = [], moves = 0;
+let selected = -1, animating = false;
+let undoStack = [], shufflesLeft = 3, extraLeft = 1;
+let soundOn = localStorage.getItem('magicsort_sound') !== 'off';
+
+/* ---------- audio ---------- */
+let actx = null;
+function beep(freq, dur, type, vol, slide){
+  if(!soundOn) return;
+  try{
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, actx.currentTime);
+    if(slide) o.frequency.exponentialRampToValueAtTime(slide, actx.currentTime + dur);
+    g.gain.setValueAtTime(vol || .12, actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.0001, actx.currentTime + dur);
+    o.connect(g); g.connect(actx.destination);
+    o.start(); o.stop(actx.currentTime + dur);
+  }catch(e){}
+}
+function snd(name){
+  if(name==='pick') beep(520,.08,'sine',.1,660);
+  else if(name==='bad') beep(170,.15,'square',.06,120);
+  else if(name==='tick') beep(280+Math.random()*160,.06,'sine',.07);
+  else if(name==='pour') beep(340,.3,'sine',.05,170);
+  else if(name==='shuffle') { beep(400,.1,'triangle',.09,700); setTimeout(()=>beep(600,.1,'triangle',.09,900),90); }
+  else if(name==='complete') { beep(880,.12,'triangle',.1); setTimeout(()=>beep(1174,.18,'triangle',.1),100); }
+  else if(name==='win') [523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.22,'triangle',.12),i*110));
+}
+
+/* ---------- rules ---------- */
+const isCompleteTube = t => t.length === cap && t.every(c => c === t[0]);
+const isWinState = s => s.every(t => t.length === 0 || (t.length === cap && t.every(c => c === t[0])));
+function topRun(t){ const c = t[t.length-1]; let k = 0; for(let i = t.length-1; i >= 0 && t[i] === c; i--) k++; return k; }
+function canPour(A,B){
+  if(!A.length || B.length >= cap) return 0;
+  const c = A[A.length-1];
+  if(B.length && B[B.length-1] !== c) return 0;
+  return Math.min(topRun(A), cap - B.length);
+}
+function hasMoves(){
+  for(let a = 0; a < tubes.length; a++)
+    for(let b = 0; b < tubes.length; b++)
+      if(a !== b && canPour(tubes[a], tubes[b]) > 0) return true;
+  return false;
+}
+
+/* ---------- solver (guarantees solvable levels + powers the Hint) ---------- */
+function genMoves(s){
+  const mv = [];
+  for(let a = 0; a < s.length; a++){
+    const A = s[a];
+    if(!A.length) continue;
+    const c = A[A.length-1];
+    const run = topRun(A);
+    const uniform = A.every(x => x === c);
+    for(let b = 0; b < s.length; b++){
+      if(a === b) continue;
+      const B = s[b];
+      if(B.length >= cap) continue;
+      if(B.length && B[B.length-1] !== c) continue;
+      if(!B.length && uniform) continue; // pointless relocation
+      const amt = Math.min(run, cap - B.length);
+      let score = 1;
+      if(B.length){ score = 10 + amt; if(B.length + amt === cap) score = 40; }
+      mv.push([score, a, b, amt]);
+    }
+  }
+  mv.sort((x, y) => y[0] - x[0]);
+  return mv;
+}
+function solve(state){
+  const seen = new Set();
+  let nodes = 0;
+  const CAP_NODES = 400000;
+  const key = s => s.map(t => t.join(',')).sort().join('|');
+  function dfs(s){
+    if(++nodes > CAP_NODES) return false;
+    if(isWinState(s)) return true;
+    const k = key(s);
+    if(seen.has(k)) return false;
+    seen.add(k);
+    for(const [, a, b, amt] of genMoves(s)){
+      const ns = copyTubes(s);
+      for(let i = 0; i < amt; i++) ns[b].push(ns[a].pop());
+      if(dfs(ns)) return true;
+    }
+    return false;
+  }
+  return dfs(copyTubes(state));
+}
+function firstMove(s){
+  if(isWinState(s)) return null;
+  for(const [, a, b, amt] of genMoves(s).slice(0, 14)){
+    const ns = copyTubes(s);
+    for(let i = 0; i < amt; i++) ns[b].push(ns[a].pop());
+    if(solve(ns)) return [a, b];
+  }
+  return null;
+}
+
+/* ---------- level generation ---------- */
+function colorsForLevel(lv){
+  const n = Math.min(cfg.base + Math.floor((lv - 1) / cfg.every), cfg.max);
+  const off = (lv * 5) % PALETTE.length;
+  return Array.from({length: n}, (_, i) => (off + i) % PALETTE.length);
+}
+function randomDistribution(n){
+  const units = [];
+  for(let c = 0; c < n; c++) for(let k = 0; k < cap; k++) units.push(c);
+  shuffleArr(units);
+  const t = [];
+  for(let c = 0; c < n; c++) t.push(units.slice(c * cap, (c + 1) * cap));
+  for(let e = 0; e < cfg.empties; e++) t.push([]);
+  return t;
+}
+function generateLevel(lv){
+  colorsInPlay = colorsForLevel(lv);
+  let t = null, tries = 0;
+  while(tries++ < 60){
+    const cand = randomDistribution(colorsInPlay.length);
+    if(!isWinState(cand) && solve(cand)){ t = cand; break; }
+  }
+  tubes = t || randomDistribution(colorsInPlay.length);
+}
+
+/* ---------- rendering ---------- */
+function segHTML(ci){
+  return cfg.symbols ? `<span class="sym">${SYMBOLS[colorsInPlay[ci]]}</span>` : '';
+}
+function buildBoard(){
+  const board = $('board');
+  board.className = mode === 'tiny' ? 'tiny' : '';
+  board.innerHTML = '';
+  tubes.forEach((_, i) => {
+    const el = document.createElement('div');
+    el.className = 'tube';
+    el.innerHTML = '<div class="glass"></div><div class="liquid"></div>';
+    el.addEventListener('click', () => onTubeClick(i));
+    board.appendChild(el);
+  });
+  syncTubes();
+  updateHUD();
+}
+function syncTubes(){
+  [...$('board').children].forEach((el, i) => {
+    const liq = el.querySelector('.liquid');
+    liq.innerHTML = '';
+    tubes[i].forEach(ci => {
+      const s = document.createElement('div');
+      s.className = 'seg';
+      s.style.setProperty('--c', PALETTE[colorsInPlay[ci]].c);
+      s.style.height = `calc((100% - ${(cap - 1) * 2}px) / ${cap})`;
+      s.innerHTML = segHTML(ci);
+      liq.appendChild(s);
+    });
+    el.classList.toggle('complete', isCompleteTube(tubes[i]));
+    el.classList.toggle('selected', i === selected);
+  });
+}
+function updateHUD(){
+  $('modeBadge').textContent = cfg.emoji + ' ' + cfg.label;
+  $('levelBadge').textContent = 'Level ' + level;
+  $('movesLabel').textContent = 'Moves: ' + moves;
+  $('shuffleCount').textContent = shufflesLeft;
+  $('tubeCount').textContent = extraLeft;
+  $('shuffleBtn').disabled = shufflesLeft <= 0;
+  $('tubeBtn').disabled = extraLeft <= 0;
+  $('undoBtn').disabled = undoStack.length === 0;
+  $('soundBtn').textContent = soundOn ? '🔊' : '🔇';
+}
+let toastTimer = null;
+function toast(msg){
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+/* ---------- particles ---------- */
+function droplet(x, y, color){
+  const d = document.createElement('div');
+  d.className = 'drop';
+  d.style.cssText = `left:${x - 3}px; top:${y}px; background:${color}; box-shadow:0 0 6px ${color};`;
+  document.body.appendChild(d);
+  setTimeout(() => d.remove(), 600);
+}
+function sparkleAt(el){
+  const r = el.getBoundingClientRect();
+  for(let i = 0; i < 9; i++){
+    const sp = document.createElement('div');
+    sp.className = 'spark';
+    sp.style.left = (r.left + r.width / 2) + 'px';
+    sp.style.top = (r.top + r.height / 2) + 'px';
+    sp.style.setProperty('--tx', (Math.random() * 90 - 45) + 'px');
+    sp.style.setProperty('--ty', (Math.random() * 90 - 45) + 'px');
+    document.body.appendChild(sp);
+    setTimeout(() => sp.remove(), 750);
+  }
+}
+
+/* ---------- interaction ---------- */
+async function onTubeClick(i){
+  if(animating) return;
+  if(selected === -1){
+    if(!tubes[i].length) return;
+    selected = i; syncTubes(); snd('pick');
+    return;
+  }
+  if(selected === i){ selected = -1; syncTubes(); return; }
+  const amt = canPour(tubes[selected], tubes[i]);
+  if(!amt){
+    snd('bad');
+    const el = $('board').children[i];
+    el.classList.add('shake');
+    setTimeout(() => el.classList.remove('shake'), 320);
+    selected = -1; syncTubes();
+    return;
+  }
+  const src = selected;
+  selected = -1;
+  const doneBefore = tubes.filter(isCompleteTube).length;
+  undoStack.push({tubes: copyTubes(tubes), moves});
+  moves++;
+  await animatePour(src, i, amt);
+  const doneAfter = tubes.filter(isCompleteTube).length;
+  if(doneAfter > doneBefore){
+    snd('complete');
+    sparkleAt($('board').children[i]);
+    toast(PRAISE[Math.floor(Math.random() * PRAISE.length)]);
+  }
+  updateHUD();
+  if(isWinState(tubes)) onWin();
+  else if(!hasMoves()) toast('No more moves — try Undo, Shuffle or +Tube ✨');
+}
+
+/* ---------- the pour: lift → hover → tilt → flowing stream → liquid fills up ---------- */
+async function animatePour(a, b, amt){
+  animating = true;
+  const els = [...$('board').children];
+  const srcEl = els[a], dstEl = els[b];
+  srcEl.classList.remove('selected');
+  const srcLiq = srcEl.querySelector('.liquid'), dstLiq = dstEl.querySelector('.liquid');
+  const colorIdx = tubes[a][tubes[a].length - 1];
+  const color = PALETTE[colorsInPlay[colorIdx]].c;
+  const s = srcEl.getBoundingClientRect(), d = dstEl.getBoundingClientRect();
+  const dir = (d.left + d.width / 2) >= (s.left + s.width / 2) ? 1 : -1;
+  const dx = (d.left + d.width / 2) - (s.left + s.width / 2) - dir * s.width * 0.55;
+  const lift = s.height * 0.55;
+
+  srcEl.style.zIndex = 10;
+  srcEl.style.transition = 'transform .3s ease';
+  srcEl.style.transform = 'translate(0px, ' + (-lift * .4) + 'px)';
+  await wait(300);
+  srcEl.style.transform = `translate(${dx}px, ${-lift}px)`;
+  await wait(300);
+  srcEl.style.transition = 'transform .25s ease';
+  srcEl.style.transform = `translate(${dx}px, ${-lift}px) rotate(${dir * 68}deg)`;
+  await wait(260);
+
+  // flowing stream from source mouth into destination mouth
+  const st = $('stream');
+  const p2x = d.left + d.width / 2, p2y = d.top + 10;
+  const p1x = p2x - dir * 18, p1y = p2y - 74;
+  const len = Math.hypot(p2x - p1x, p2y - p1y);
+  const ang = Math.atan2(p2y - p1y, p2x - p1x) * 180 / Math.PI - 90;
+  st.style.cssText = `left:${p1x - 4}px; top:${p1y}px; height:0px; background-color:${color}; box-shadow:0 0 12px ${color}; transform:rotate(${ang}deg); opacity:1;`;
+  st.classList.add('flow');
+  requestAnimationFrame(() => { st.style.transition = 'height .12s ease'; st.style.height = len + 'px'; });
+  await wait(150);
+  snd('pour');
+
+  // unit by unit: source liquid shrinks down, destination liquid fills up
+  const segH = dstLiq.clientHeight / cap;
+  const stepMs = 210;
+  for(let k = 0; k < amt; k++){
+    const top = srcLiq.lastElementChild;
+    if(top){
+      top.style.transition = `height ${stepMs}ms linear`;
+      top.style.height = '0px';
+      top.style.minHeight = '0';
+    }
+    const ns = document.createElement('div');
+    ns.className = 'seg';
+    ns.style.setProperty('--c', color);
+    ns.style.height = '0px';
+    ns.innerHTML = segHTML(colorIdx);
+    dstLiq.appendChild(ns);
+    requestAnimationFrame(() => {
+      ns.style.transition = `height ${stepMs}ms linear`;
+      ns.style.height = segH + 'px';
+    });
+    for(let dp = 0; dp < 2; dp++)
+      setTimeout(() => droplet(p2x + (Math.random() * 16 - 8), p2y + 6, color), dp * 75);
+    snd('tick');
+    await wait(stepMs + 30);
+    if(top) top.remove();
+    tubes[b].push(tubes[a].pop());
+  }
+
+  st.style.transition = 'opacity .15s';
+  st.style.opacity = '0';
+  st.style.height = '0px';
+  st.classList.remove('flow');
+  srcEl.style.transition = 'transform .25s ease';
+  srcEl.style.transform = `translate(${dx}px, ${-lift}px)`;
+  await wait(250);
+  srcEl.style.transform = '';
+  await wait(280);
+  srcEl.style.zIndex = '';
+  srcEl.style.transition = '';
+  animating = false;
+  syncTubes();
+}
+
+/* ---------- power-ups ---------- */
+function doUndo(){
+  if(animating || !undoStack.length) return;
+  const s = undoStack.pop();
+  tubes = copyTubes(s.tubes);
+  moves = s.moves;
+  selected = -1;
+  buildBoard();
+  snd('tick');
+}
+function doHint(){
+  if(animating) return;
+  const m = firstMove(tubes);
+  if(!m){ toast('No magic hint found — try Shuffle ✨'); return; }
+  const els = [...$('board').children];
+  els[m[0]].classList.add('hinted');
+  setTimeout(() => els[m[1]].classList.add('hinted'), 450);
+  setTimeout(() => { els[m[0]].classList.remove('hinted'); els[m[1]].classList.remove('hinted'); }, 2100);
+  snd('pick');
+}
+function doShuffle(){
+  if(animating) return;
+  if(shufflesLeft <= 0){ toast('No shuffles left!'); return; }
+  const locked = tubes.map(isCompleteTube);
+  const slots = tubes.map((_, i) => i).filter(i => !locked[i]);
+  const units = slots.flatMap(i => tubes[i]);
+  if(units.length < 2){ toast('Nothing to shuffle!'); return; }
+  let cand = null, tries = 0;
+  while(tries++ < 40){
+    shuffleArr(units);
+    const c = copyTubes(tubes);
+    slots.forEach(i => c[i] = []);
+    let p = 0;
+    for(const i of slots){
+      while(p < units.length && c[i].length < cap) c[i].push(units[p++]);
+      if(p >= units.length) break;
+    }
+    if(solve(c)){ cand = c; break; }
+  }
+  if(!cand){ toast('Shuffle failed — try again'); return; }
+  undoStack.push({tubes: copyTubes(tubes), moves});
+  shufflesLeft--;
+  tubes = cand;
+  selected = -1;
+  buildBoard();
+  snd('shuffle');
+}
+function addTube(){
+  if(animating) return;
+  if(extraLeft <= 0){ toast('No extra tubes left!'); return; }
+  undoStack.push({tubes: copyTubes(tubes), moves});
+  extraLeft--;
+  tubes.push([]);
+  selected = -1;
+  buildBoard();
+  snd('pick');
+}
+function restartLevel(){
+  if(animating) return;
+  moves = 0; undoStack = []; shufflesLeft = 3; extraLeft = 1; selected = -1;
+  generateLevel(level);
+  buildBoard();
+}
+
+/* ---------- win ---------- */
+function onWin(){
+  snd('win');
+  localStorage.setItem('magicsort_level_' + mode, level + 1);
+  $('winStats').textContent = `Level ${level} sorted in ${moves} moves!`;
+  setTimeout(() => $('winOverlay').classList.add('show'), 350);
+  confetti();
+}
+function confetti(){
+  const cols = PALETTE.map(p => p.c);
+  for(let i = 0; i < 50; i++){
+    const c = document.createElement('div');
+    c.className = 'confetti';
+    c.style.left = Math.random() * 100 + 'vw';
+    c.style.background = cols[i % cols.length];
+    c.style.animationDuration = (1.6 + Math.random() * 1.6) + 's';
+    c.style.animationDelay = (Math.random() * .6) + 's';
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 4200);
+  }
+}
+
+/* ---------- background stars ---------- */
+(function stars(){
+  const wrap = $('stars');
+  for(let i = 0; i < 55; i++){
+    const s = document.createElement('div');
+    s.className = 'star';
+    const sz = 1 + Math.random() * 2.4;
+    s.style.cssText = `left:${Math.random()*100}%; top:${Math.random()*100}%; width:${sz}px; height:${sz}px; animation-duration:${2+Math.random()*3.5}s; animation-delay:${Math.random()*3}s;`;
+    wrap.appendChild(s);
+  }
+})();
+
+/* ---------- age modes ---------- */
+function buildModeCards(){
+  const wrap = $('modeCards');
+  wrap.innerHTML = '';
+  Object.entries(MODES).forEach(([key, m]) => {
+    const saved = parseInt(localStorage.getItem('magicsort_level_' + key) || '0', 10);
+    const card = document.createElement('div');
+    card.className = 'mode-card';
+    card.innerHTML = `<div class="emo">${m.emoji}</div><h3>${m.label}</h3>
+      <div class="ages">${m.ages}</div><div class="d">${m.desc}</div>` +
+      (saved ? `<div class="lv">▶ Continue at Level ${saved}</div>` : '');
+    card.addEventListener('click', () => startMode(key));
+    wrap.appendChild(card);
+  });
+}
+function showModeSelect(){
+  buildModeCards();
+  $('modeClose').style.display = mode ? 'block' : 'none';
+  $('modeOverlay').classList.add('show');
+}
+function startMode(m){
+  mode = m;
+  cfg = MODES[m];
+  cap = cfg.cap;
+  localStorage.setItem('magicsort_mode', m);
+  level = parseInt(localStorage.getItem('magicsort_level_' + m) || '1', 10) || 1;
+  moves = 0; undoStack = []; shufflesLeft = 3; extraLeft = 1; selected = -1;
+  $('modeOverlay').classList.remove('show');
+  generateLevel(level);
+  buildBoard();
+}
+
+/* ---------- wire up ---------- */
+$('undoBtn').addEventListener('click', doUndo);
+$('hintBtn').addEventListener('click', doHint);
+$('shuffleBtn').addEventListener('click', doShuffle);
+$('tubeBtn').addEventListener('click', addTube);
+$('restartBtn').addEventListener('click', restartLevel);
+$('agesBtn').addEventListener('click', showModeSelect);
+$('modeClose').addEventListener('click', () => $('modeOverlay').classList.remove('show'));
+$('soundBtn').addEventListener('click', () => {
+  soundOn = !soundOn;
+  localStorage.setItem('magicsort_sound', soundOn ? 'on' : 'off');
+  updateHUD();
+});
+$('nextBtn').addEventListener('click', () => {
+  $('winOverlay').classList.remove('show');
+  level++;
+  moves = 0; undoStack = []; shufflesLeft = 3; extraLeft = 1; selected = -1;
+  generateLevel(level);
+  buildBoard();
+});
+
+const savedMode = localStorage.getItem('magicsort_mode');
+if(savedMode && MODES[savedMode]) startMode(savedMode);
+else showModeSelect();
+</script>
+</body>
+</html>
