@@ -8,7 +8,7 @@ A collection of browser games. Each game lives in its own folder as a self-conta
 |------|--------|-------------|
 | 🧪 Magic Sort | [`magic-sort/`](magic-sort/) | Water-sort puzzle for kids: tap a bottle, pour matching colors, sort them all. Three age modes (3–5, 6–9, 10+), animated liquid pouring, hints powered by a built-in solver, and guaranteed-solvable levels. |
 | 💎 Gem Kingdom | [`gem-kingdom/`](gem-kingdom/) | Match-3 adventure for kids: swap fruits, match 3+, create rockets, bombs and rainbow gems, collect the goal pieces before moves run out. Three age modes, star ratings, fullscreen for tablets. |
-| 🏰 Tower Defense | [`tower-defense/`](tower-defense/) | Tower defense for kids: build arrow, cannon and frost towers, upgrade them, and stop ghosts, bats, snails and dragons before they reach the castle. Three age modes, wave bonuses, fullscreen for tablets. |
+| 🏰 Kingdom Defense | [`tower-defense/`](tower-defense/) | Kingshot-style tower defense for kids: pick a hero (knight, kitsune mage or falcon archer), build and upgrade 5 tower types, clear debris tiles for more space, collect skill cards, and stop goblins, slimes, ogres, gargoyles and the Bandit King across 4 kingdom maps. Gems earned in battle buy permanent upgrades. Three age modes, fullscreen for tablets. |
 
 The root [`index.html`](index.html) is a game picker linking to all games.
 
