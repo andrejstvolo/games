@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Frost Haven — Cozy Survival City Builder for Kids</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; }
+  body {
+    font-family:'Baloo 2','Segoe UI',system-ui,sans-serif;
+    background:linear-gradient(180deg,#7fb8e8 0%,#a8d4f0 45%,#e0f2f8 100%);
+    min-height:100vh; display:flex; flex-direction:column; align-items:center;
+    overflow-x:hidden; user-select:none; color:#33415c;
+  }
+  .flake { position:fixed; top:-4%; pointer-events:none; z-index:0; opacity:.8; animation:snowfall linear infinite; }
+  @keyframes snowfall { to { transform:translateY(112vh) rotate(300deg); } }
+
+  header { text-align:center; padding:12px 10px 2px; z-index:1; }
+  h1 { font-size:clamp(24px,4.6vw,38px); font-weight:800; color:#fff; text-shadow:0 3px 0 #2a6db5, 0 6px 16px rgba(0,0,0,.2); }
+  .stats { display:flex; gap:7px; justify-content:center; margin-top:8px; flex-wrap:wrap; }
+  .stats span {
+    background:rgba(16,24,32,.88); color:#fff; border-radius:999px;
+    padding:4px 12px; font-size:14.5px; font-weight:800; border:2px solid transparent;
+    display:flex; align-items:center; gap:5px; box-shadow:0 3px 0 rgba(0,0,0,.25);
+  }
+  #woodB b { color:#d9a066; } #coalB b { color:#b9c6d4; } #foodB b { color:#ffb46e; }
+  #popB b { color:#8ee6a8; } #dayB b { color:#ffd700; } #tempB b { color:#7ef0c9; }
+
+  .toolbar { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; padding:9px 8px 2px; z-index:1; }
+  .toolbar button {
+    font-family:inherit; font-size:14px; font-weight:800; color:#3c405b; cursor:pointer;
+    background:#fff; border:none; border-radius:999px; padding:8px 14px;
+    box-shadow:0 4px 0 rgba(40,60,90,.18); transition:.12s;
+  }
+  .toolbar button:hover:not(:disabled){ transform:translateY(-2px); }
+  .toolbar button:disabled{ opacity:.45; cursor:not-allowed; }
+
+  #wrap { position:relative; z-index:1; width:min(96vw,920px); margin-top:8px; }
+  canvas {
+    width:100%; display:block; border-radius:24px; background:#e0f7fa;
+    border:6px solid #fff; box-shadow:0 14px 34px rgba(30,70,110,.35);
+    touch-action:none;
+  }
+  #clock {
+    position:absolute; left:12px; top:12px; z-index:3;
+    background:rgba(16,24,32,.88); color:#ffd700; font-weight:800; font-size:15px;
+    border-radius:999px; padding:5px 14px; box-shadow:0 3px 0 rgba(0,0,0,.25);
+  }
+
+  .bbar { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; padding:10px 6px 4px; z-index:1; }
+  .bw {
+    font-family:inherit; cursor:pointer; border:none; border-radius:18px;
+    background:#fff; color:#3c405b; padding:8px 10px 7px; min-width:88px;
+    display:flex; flex-direction:column; align-items:center; gap:1px;
+    box-shadow:0 5px 0 rgba(40,60,90,.18); transition:.12s;
+  }
+  .bw:hover:not(:disabled){ transform:translateY(-3px); }
+  .bw:disabled{ opacity:.45; cursor:not-allowed; }
+  .bw .te { font-size:26px; line-height:1.1; }
+  .bw .tn { font-size:12px; font-weight:800; }
+  .bw .tc { font-size:11.5px; font-weight:800; color:#ffd700; background:rgba(16,24,32,.88); border-radius:999px; padding:1px 8px; margin-top:3px; }
+  .bw.armed { outline:4px solid #ffd700; outline-offset:2px; }
+
+  .hint { text-align:center; color:rgba(20,50,80,.75); font-size:13.5px; font-weight:600; padding:3px 20px 16px; z-index:1; }
+
+  #toast {
+    position:fixed; bottom:84px; left:50%; transform:translateX(-50%) translateY(20px);
+    background:rgba(16,24,32,.94); color:#ffd700; border:3px solid #ffd700;
+    padding:10px 22px; border-radius:999px; font-size:15.5px; font-weight:800;
+    opacity:0; transition:.25s; pointer-events:none; z-index:70; white-space:nowrap; max-width:92vw;
+  }
+  #toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+  /* info panel */
+  #panel {
+    position:fixed; left:50%; bottom:12px; transform:translateX(-50%) translateY(150%);
+    background:#fffdf6; border:4px solid #ffd700; border-radius:20px;
+    padding:12px 16px; z-index:60; box-shadow:0 12px 30px rgba(0,0,0,.3);
+    transition:.22s; max-width:94vw; text-align:center;
+  }
+  #panel.show { transform:translateX(-50%) translateY(0); }
+  #panel h3 { font-size:17px; color:#3c405b; margin-bottom:2px; }
+  #panel .sub { font-size:12.5px; color:#7a8199; font-weight:600; margin-bottom:8px; }
+  #panel .row { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; align-items:center; margin-top:6px; }
+  #panel button {
+    font-family:inherit; font-size:13.5px; font-weight:800; cursor:pointer; border:none;
+    border-radius:999px; padding:8px 14px; box-shadow:0 3px 0 rgba(40,60,90,.18); color:#3c405b; background:#eef0f6;
+  }
+  #panel button:disabled { opacity:.4; cursor:not-allowed; }
+  #panel button.go { background:linear-gradient(180deg,#ffd700,#ff9f1c); color:#7a3c00; }
+  #panel button.hero-pick { background:#e9e2ff; }
+  #panel button.hero-pick.on { background:#8a5cf6; color:#fff; }
+  #panel .wk { font-size:15px; font-weight:800; min-width:30px; }
+
+  .overlay {
+    position:fixed; inset:0; background:rgba(20,40,70,.55); backdrop-filter:blur(5px);
+    display:none; align-items:center; justify-content:center; z-index:80; padding:16px;
+  }
+  .overlay.show { display:flex; }
+  .card {
+    background:#fffdf6; border:5px solid #ffd700; border-radius:26px;
+    padding:32px 40px; text-align:center; max-width:92vw;
+    box-shadow:0 20px 60px rgba(0,0,0,.35);
+    animation:cardIn .45s cubic-bezier(.2,1.4,.4,1);
+  }
+  @keyframes cardIn { 0%{transform:scale(.5); opacity:0;} 100%{transform:scale(1); opacity:1;} }
+  .card h2 { font-size:28px; color:#2a6db5; }
+  .card p { color:#5a6280; font-weight:600; margin:8px 0 18px; }
+  .card button.big {
+    font-family:inherit; font-size:18px; font-weight:800; color:#7a3c00; cursor:pointer;
+    background:linear-gradient(180deg,#ffd700,#ff9f1c); border:none;
+    padding:13px 34px; border-radius:999px; box-shadow:0 5px 0 #c26a00; transition:.12s; margin:4px;
+  }
+  .card button.big:hover { transform:scale(1.05); }
+
+  .mwrap { text-align:center; max-width:760px; width:100%; position:relative; }
+  .mwrap h2 { font-size:clamp(24px,4.4vw,34px); color:#fff; text-shadow:0 3px 0 rgba(0,0,0,.25); margin-bottom:2px; }
+  .mwrap > p { color:#eaf6ff; font-weight:600; margin-bottom:16px; font-size:14.5px; text-shadow:0 1px 2px rgba(0,0,0,.3); }
+  #modeCards { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
+  .mode-card {
+    background:#fffdf6; border:4px solid transparent; border-radius:20px;
+    padding:18px 14px; width:190px; cursor:pointer; transition:.15s;
+    box-shadow:0 8px 0 rgba(20,40,70,.25);
+  }
+  .mode-card:hover { transform:translateY(-4px); border-color:#ffd700; }
+  .mode-card .emo { font-size:44px; }
+  .mode-card h3 { font-size:17px; color:#3c405b; margin-top:4px; }
+  .mode-card .ages { color:#e8563f; font-weight:800; font-size:12.5px; }
+  .mode-card .d { color:#5a6280; font-size:12.5px; margin-top:6px; line-height:1.45; font-weight:600; }
+  .mode-card .lv { margin-top:8px; font-size:12px; color:#0e9f6e; font-weight:800; }
+  #modeClose {
+    position:absolute; top:-8px; right:0; font-size:14px; font-weight:800; color:#3c405b; cursor:pointer;
+    background:#fff; border:none; border-radius:999px; padding:7px 16px;
+    box-shadow:0 4px 0 rgba(20,40,70,.25); display:none;
+  }
+
+  .confetti { position:fixed; top:-16px; width:9px; height:15px; z-index:90; pointer-events:none; animation:fall linear forwards; border-radius:2px; }
+  @keyframes fall { to { transform:translateY(112vh) rotate(720deg); opacity:.5; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>❄️ Frost Haven</h1>
+  <div class="stats">
+    <span id="woodB">🪵 <b>0</b></span>
+    <span id="coalB">⚫ <b>0</b></span>
+    <span id="foodB">🍲 <b>0</b></span>
+    <span id="popB">🧑‍🤝‍🧑 <b>0/0</b></span>
+    <span id="dayB">☀️ Day <b>1</b></span>
+    <span id="tempB">🌡️ <b>0°</b></span>
+  </div>
+</header>
+<div class="toolbar">
+  <button id="homeBtn" onclick="location.href='../index.html'">🏠 Games</button>
+  <button id="restartBtn">⟳ Restart</button>
+  <button id="agesBtn">🧒 Ages</button>
+  <button id="fsBtn">⛶ Full screen</button>
+  <button id="musicBtn">🎵 Music: off</button>
+  <button id="soundBtn">🔊</button>
+</div>
+<div id="wrap">
+  <canvas id="game"></canvas>
+  <div id="clock">☀️ 08:00</div>
+</div>
+<div class="bbar" id="buildBar"></div>
+<p class="hint">Tap a snow tile to clear it · Tap a building to assign workers & heroes · Keep the furnace burning with ⚫ coal — survivors get cold at night!</p>
+<div id="toast"></div>
+<div id="panel"></div>
+
+<div id="winOverlay" class="overlay">
+  <div class="card">
+    <h2>🎉 Frost Haven is Saved!</h2>
+    <p id="winStats"></p>
+    <button class="big" id="keepBtn">Keep Playing ❄️</button>
+  </div>
+</div>
+
+<div id="modeOverlay" class="overlay">
+  <div class="mwrap">
+    <button id="modeClose">✕ Keep playing</button>
+    <h2>❄️ Rebuild Frost Haven!</h2>
+    <p>A playful baby Ice Dragon sneezed the Great Freeze over the kingdom! Lead the survivors: keep the furnace warm, chop wood, cook soup, clear the snow, and send expeditions to find lost heroes.</p>
+    <div id="modeCards"></div>
+  </div>
+</div>
+<script>
+"use strict";
+/* ================= CONFIG ================= */
+const COLS = 12, ROWS = 8;
+const FC = 6, FR = 4;                 // furnace tile (col,row)
+const DAY_REAL_S = 90;                // one game day = 90 real seconds
+const MIN_PER_S = 1440 / DAY_REAL_S;  // game minutes per real second
+
+const MODES = {
+  tiny:   {label:'Cozy Cubs',    ages:'Ages 3–5',  emoji:'🐻‍❄️', nightT:-8,  dayT:5,  decay:0.6,  wood:140, coal:70, food:40, pop0:4,
+           desc:'Warm days, gentle nights, lots of supplies'},
+  junior: {label:'Snow Scouts',  ages:'Ages 6–9',  emoji:'🧒', nightT:-16, dayT:0,  decay:1,    wood:90,  coal:45, food:26, pop0:4,
+           desc:'The classic Frost Haven adventure'},
+  master: {label:'Frost Masters',ages:'Ages 10+',  emoji:'🧑‍🎓', nightT:-26, dayT:-6, decay:1.35, wood:65,  coal:32, food:18, pop0:5,
+           desc:'Bitter nights, scarce coal — real survival'}
+};
+
+const BUILD = {
+  woodcutter: {e:'🪓', name:'Woodcutter',  cost:{wood:20}, slots:2, res:'wood', rate:0.50, d:'Chops 🪵 wood'},
+  coalmine:   {e:'⛏️', name:'Coal Mine',   cost:{wood:30}, slots:2, res:'coal', rate:0.40, d:'Digs ⚫ coal'},
+  cookhouse:  {e:'🍲', name:'Cookhouse',   cost:{wood:40}, slots:2, res:'food', rate:0.35, useWood:0.06, d:'Cooks 🍲 soup'},
+  dorm:       {e:'🛏️', name:'Dormitory',   cost:{wood:35}, slots:0, beds:4, d:'+4 warm beds'},
+  clinic:     {e:'💊', name:'Clinic',      cost:{wood:50}, slots:1, d:'Heals sick survivors'},
+  outpost:    {e:'🏕️', name:'Expedition Outpost', cost:{wood:60}, slots:0, d:'Send squads into the wild'}
+};
+const FURNACE = {
+  e:'🔥', name:'Heart Furnace',
+  radius:  [0, 2.6, 3.6, 4.6, 5.6],
+  maxHeat: [0, 26, 36, 46, 56],
+  burn:    [0, 0.10, 0.16, 0.24, 0.34],   // coal per second
+  upCost:  [0, 40, 80, 140]               // wood to reach level 2/3/4
+};
+const CLEAR_COST = {wood:15, coal:5}, CLEAR_TIME = 4;
+
+const HEROES = {
+  boris: {e:'🪓', face:'🧔🏻', name:'Chief Logger Boris', boost:'woodcutter',
+          d:'Woodcutter: +50% speed, +1 worker slot · Skill "Timber!": +50% wood from expeditions'},
+  esme:  {e:'🍲', face:'👩🏻‍🍳', name:'Frost Chef Esme',   boost:'cookhouse',
+          d:'Cookhouse: +50% speed, +1 worker slot · Skill "Hearty Stew": squads return with extra soup'},
+  pip:   {e:'🧭', face:'🧒🏻', name:'Scout Pip',          boost:'outpost',
+          d:'Outpost: expeditions 25% faster · Skill "Pathfinder": better expedition loot'}
+};
+const SITES = [
+  {e:'📦', name:'Snowy Cache',    time:35, needHero:false, squad:2, unlocks:'boris',
+   loot:{wood:[25,45], coal:[12,22], food:[8,16]},  d:'A buried supply crate. No hero needed.'},
+  {e:'🏚️', name:'Frozen Ruins',   time:60, needHero:true,  squad:2, unlocks:'esme',
+   loot:{wood:[35,60], coal:[25,40], food:[15,25]}, d:'An old village under the ice. Bring a hero!'},
+  {e:'🐉', name:"Dragon's Hoard", time:90, needHero:true,  squad:3, unlocks:'pip',
+   loot:{wood:[50,80], coal:[40,60], food:[30,45]}, d:'The baby dragon\'s treasure pile! Bring a hero and 3 friends.'}
+];
+
+const NAMES = ['Ada','Bo','Cleo','Dex','Ella','Finn','Gus','Hope','Ivy','Jack','Kiki','Leo','Mia','Noah','Ola','Pip','Quinn','Ruby','Sam','Tara'];
+const COATS = ['#e8563f','#2a9d8f','#8a5cf6','#e76fa0','#f4a51c','#3b82f6','#0e9f6e','#d0543f'];
+
+const $ = id => document.getElementById(id);
+const canvas = $('game'), ctx = canvas.getContext('2d');
+let S = 56, ox = 0, oy = 0;
+
+/* ================= STATE ================= */
+let mode = null, cfg = null;
+let res = {wood:0, coal:0, food:0};
+let grid = [];                    // grid[r][c] = {type, building, chest, clearing}
+let buildings = [];               // {id,type,c,r,level,workers:[],hero}
+let survivors = [];               // {id,name,coat,x,y,tx,ty,state,warmth,hunger,energy,health,work,bed}
+let heroes = {};                  // key -> {unlocked, assignedTo}
+let furnace = {c:FC, r:FR, level:1, lit:true};
+let gameMin = 480, day = 1;       // start 08:00 day 1
+let expedition = null;            // {site, until, squad:[ids], hero}
+let armed = null, panelFor = null;
+let floaters = [], parts = [];
+let now = 0, running = false, last = 0, won = false;
+let bidSeq = 1, sidSeq = 1;
+let soundOn = localStorage.getItem('fh_sound') !== 'off';
+
+/* ================= AUDIO ================= */
+let actx = null;
+function beep(freq, dur, type, vol, slide){
+  if(!soundOn) return;
+  try{
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, actx.currentTime);
+    if(slide) o.frequency.exponentialRampToValueAtTime(slide, actx.currentTime + dur);
+    g.gain.setValueAtTime(vol || .1, actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.0001, actx.currentTime + dur);
+    o.connect(g); g.connect(actx.destination);
+    o.start(); o.stop(actx.currentTime + dur);
+  }catch(e){}
+}
+function snd(name){
+  if(name==='build'){ beep(300,.12,'triangle',.12,520); }
+  else if(name==='click'){ beep(520,.06,'sine',.08,660); }
+  else if(name==='bad'){ beep(170,.15,'square',.06,120); }
+  else if(name==='clear'){ beep(240,.14,'triangle',.1,600); }
+  else if(name==='eat'){ beep(440,.1,'sine',.09,560); }
+  else if(name==='coin'){ beep(980,.07,'triangle',.08,1350); }
+  else if(name==='hero'){ [392,523,659,784].forEach((f,i)=>setTimeout(()=>beep(f,.14,'triangle',.12),i*80)); }
+  else if(name==='alarm'){ beep(220,.25,'square',.09,180); }
+  else if(name==='win'){ [523,659,784,1046,1318].forEach((f,i)=>setTimeout(()=>beep(f,.22,'triangle',.12),i*110)); }
+  else if(name==='arrive'){ beep(660,.12,'triangle',.09,880); }
+}
+
+/* ================= HELPERS ================= */
+const cellToPx = (c, r) => [ox + c * S + S / 2, oy + r * S + S / 2];
+const pxToCell = (x, y) => [Math.floor((x - ox) / S), Math.floor((y - oy) / S)];
+const tileDist = (c1, r1, c2, r2) => Math.hypot(c1 - c2, r1 - r2);
+let toastTimer = null;
+function toast(msg){
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+function addFloater(c, r, txt, color){
+  const [x, y] = cellToPx(c, r);
+  floaters.push({x, y: y - 8, txt, color: color || '#ffd700', life: 1});
+}
+function burst(c, r, color, n){
+  const [x, y] = cellToPx(c, r);
+  for(let i = 0; i < n; i++){
+    const a = Math.random() * 6.28, sp = 30 + Math.random() * 70;
+    parts.push({x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 20, life: .5 + Math.random() * .3, max: .8, color, r: 2 + Math.random() * 3});
+  }
+}
+function confetti(){
+  const cols = ['#e8563f','#ffd700','#2ecc71','#22d3ee','#8a5cf6','#ff8fb3'];
+  for(let i = 0; i < 60; i++){
+    const c = document.createElement('div');
+    c.className = 'confetti';
+    c.style.left = Math.random() * 100 + 'vw';
+    c.style.background = cols[i % cols.length];
+    c.style.animationDuration = (1.6 + Math.random() * 1.6) + 's';
+    c.style.animationDelay = (Math.random() * .6) + 's';
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 4200);
+  }
+}
+
+/* ================= TEMPERATURE (Module 4.1) ================= */
+function outdoorTemp(){
+  // smooth day/night curve: warmest 18:00, coldest 06:00
+  const t = gameMin / 1440;
+  const bell = Math.max(0, Math.sin((t - 0.25) * Math.PI * 2 - Math.PI / 2) * 0.5 + 0.5);
+  return cfg.nightT + (cfg.dayT - cfg.nightT) * bell;
+}
+const isNight = () => { const h = gameMin / 60; return h < 6.5 || h > 19.5; };
+function furnaceHeatAt(c, r){
+  if(!furnace.lit) return 0;
+  const d = tileDist(c, r, furnace.c, furnace.r);
+  const R = FURNACE.radius[furnace.level];
+  if(d > R) return 0;
+  return FURNACE.maxHeat[furnace.level] * (1 - d / R);
+}
+function tileTemp(c, r){ return outdoorTemp() + furnaceHeatAt(c, r); }
+function comfortTempAt(s){   // survivors inside a heated building feel cozy
+  const [c, r] = pxToCell(s.x, s.y);
+  const t = tileTemp(c, r);
+  return furnaceHeatAt(c, r) > 4 ? Math.max(t, 14) : t;
+}
+
+/* ================= SURVIVORS (Module 4.2 — tick-based needs) ================= */
+function newSurvivor(c, r){
+  const [x, y] = cellToPx(c, r);
+  const s = {
+    id: sidSeq++, name: NAMES[sidSeq % NAMES.length],
+    coat: COATS[sidSeq % COATS.length],
+    x, y, tx: x, ty: y, state: 'idle',
+    warmth: 80, hunger: 70, energy: 80, health: 100,
+    work: null, bed: null, asleep: false
+  };
+  survivors.push(s);
+  return s;
+}
+function workerSlots(b){
+  let n = BUILD[b.type].slots || 0;
+  for(const k in heroes) if(heroes[k].assignedTo === b.id && HEROES[k].boost === b.type) n += 1;
+  return Math.min(3, n);
+}
+function buildingMult(b){
+  let m = 1;
+  for(const k in heroes) if(heroes[k].assignedTo === b.id && HEROES[k].boost === b.type) m += 0.5;
+  const t = grid[b.r][b.c].type;
+  if(b.type === 'woodcutter' && t === 'forest') m += 0.5;
+  if(b.type === 'coalmine'   && t === 'coal')   m += 0.5;
+  return m;
+}
+function freeBeds(){
+  const beds = buildings.filter(b => b.type === 'dorm').length * BUILD.dorm.beds;
+  return beds - survivors.length;
+}
+function worstNeed(s){
+  return Math.min(s.warmth, s.hunger, s.energy);
+}
+function pickJob(s){
+  // balance: fill the building with the lowest worker/slot ratio; coal mine first when coal is low
+  let best = null, bestScore = Infinity;
+  for(const b of buildings){
+    if(!BUILD[b.type].slots) continue;
+    const slots = workerSlots(b);
+    if(b.workers.length >= slots) continue;
+    let score = b.workers.length / slots;
+    if(b.type === 'coalmine' && res.coal < 20) score -= 0.5;
+    if(score < bestScore){ bestScore = score; best = b; }
+  }
+  return best;
+}
+function survivorTick(dt){
+  for(const s of survivors){
+    const T = comfortTempAt(s);
+    // warmth: decays outdoors in the cold, recovers near the furnace
+    if(T < 0) s.warmth += T * 0.02 * cfg.decay * dt;           // module 3 formula
+    else      s.warmth = Math.min(100, s.warmth + 3.5 * dt);
+    // hunger & energy
+    if(!s.asleep){
+      s.hunger -= 0.35 * cfg.decay * dt;
+      s.energy -= 0.25 * cfg.decay * dt;
+    } else {
+      s.energy = Math.min(100, s.energy + 1.6 * dt);
+      s.hunger -= 0.12 * cfg.decay * dt;
+    }
+    s.warmth = Math.max(0, s.warmth);
+    s.hunger = Math.max(0, s.hunger);
+    // health
+    const clinic = buildings.find(b => b.type === 'clinic');
+    const healBoost = clinic ? (0.5 + (clinic.workers.length ? 0.5 : 0)) : 0;
+    if(s.warmth < 25 || s.hunger < 15) s.health -= 0.5 * cfg.decay * dt;
+    else s.health = Math.min(100, s.health + (0.3 + healBoost) * dt);
+    if(s.health <= 0) s.health = 1; // kids-friendly: survivors never die, they rest in the clinic
+
+    // ---- FSM: decide what to do (Module 3 daily cycle) ----
+    if(s.state !== 'expedition'){
+      if(s.asleep){
+        if(s.energy > 95 && !isNight()){ s.asleep = false; s.state = 'idle'; }
+      }
+      else if(s.energy < 25){ // go sleep
+        s.asleep = true; s.state = 'sleep';
+        const [fx, fy] = cellToPx(furnace.c + 1, furnace.r);
+        s.tx = fx + (Math.random() * 24 - 12); s.ty = fy + 30 + Math.random() * 20;
+      }
+      else if(s.hunger < 35 && res.food >= 1 && s.state !== 'eat' && s.state !== 'toeat'){
+        s.state = 'toeat';
+        const [x, y] = cellToPx(furnace.c, furnace.r + 1);
+        s.tx = x + (Math.random() * 20 - 10); s.ty = y + 18;
+      }
+      else if(s.state === 'toeat' || s.state === 'eat'){
+        const d = Math.hypot(s.x - s.tx, s.y - s.ty);
+        if(d < 8){ s.state = 'eat'; }
+        if(s.state === 'eat' && res.food >= 1){
+          res.food -= 1;
+          s.hunger = Math.min(100, s.hunger + 55);
+          s.state = 'idle'; snd('eat');
+          addFloater(furnace.c, furnace.r + 1, '🍲 yum!', '#ffb46e');
+        }
+        if(res.food < 1 && (s.state === 'eat' || s.state === 'toeat')) s.state = 'idle';
+      }
+      else if(s.state === 'idle' || s.state === 'done'){
+        if(!isNight()){
+          const job = s.work && buildings.find(b => b.id === s.work && b.workers.includes(s.id)) || null;
+          if(job){ gotoWork(s, job); }
+          else { const b = pickJob(s); if(b){ b.workers.push(s.id); s.work = b.id; gotoWork(s, b); } }
+        } else if(s.energy < 60){
+          s.asleep = true; s.state = 'sleep';
+        }
+      }
+    }
+    // movement
+    const dx = s.tx - s.x, dy = s.ty - s.y, d = Math.hypot(dx, dy);
+    const sp = (s.state === 'expedition' ? 60 : 42) * dt;
+    if(d > 3){ s.x += dx / d * Math.min(sp, d); s.y += dy / d * Math.min(sp, d); }
+  }
+}
+function gotoWork(s, b){
+  s.state = 'work';
+  const [x, y] = cellToPx(b.c, b.r);
+  s.tx = x + (Math.random() * 26 - 13); s.ty = y + (Math.random() * 20 - 10);
+}
+function unassignAll(b){
+  for(const sid of b.workers){
+    const s = survivors.find(v => v.id === sid);
+    if(s){ s.work = null; s.state = 'idle'; }
+  }
+  b.workers = [];
+}
+
+/* ================= PRODUCTION & FURNACE (Module 4.1) ================= */
+function economyTick(dt){
+  // building production
+  for(const b of buildings){
+    const def = BUILD[b.type];
+    if(!def.slots || !b.workers.length) continue;
+    const workers = b.workers.filter(id => {
+      const s = survivors.find(v => v.id === id);
+      return s && !s.asleep && s.state !== 'expedition' && s.state !== 'eat' && s.state !== 'toeat';
+    }).length;
+    if(!workers) continue;
+    const m = buildingMult(b);
+    if(b.type === 'cookhouse'){
+      const need = def.useWood * workers * m * dt;
+      if(res.wood >= need){
+        res.wood -= need;
+        res.food += def.rate * workers * m * dt;
+      }
+    } else {
+      res[def.res] += def.rate * workers * m * dt;
+    }
+  }
+  // furnace burns coal
+  if(furnace.lit){
+    res.coal -= FURNACE.burn[furnace.level] * dt;
+    if(res.coal <= 0){ res.coal = 0; furnace.lit = false; toast('❄️ The furnace went out! Feed it ⚫ coal!'); snd('alarm'); }
+  }
+  // snow clearing timers
+  for(let r = 0; r < ROWS; r++) for(let c = 0; c < COLS; c++){
+    const t = grid[r][c];
+    if(t.clearing && now >= t.clearing.doneAt){
+      t.clearing = null;
+      revealTile(c, r);
+    }
+  }
+}
+function revealTile(c, r){
+  const t = grid[r][c];
+  t.revealed = true;
+  if(t.type === 'chest'){
+    const w = 15 + Math.floor(Math.random() * 20), co = 8 + Math.floor(Math.random() * 10), f = 5 + Math.floor(Math.random() * 8);
+    res.wood += w; res.coal += co; res.food += f;
+    t.type = 'clear';
+    addFloater(c, r, `📦 +${w}🪵 +${co}⚫`, '#ffd700');
+    burst(c, r, '#ffd700', 14); snd('coin');
+  } else {
+    addFloater(c, r, t.type === 'forest' ? '🌲 Forest!' : t.type === 'coal' ? '⛏️ Coal vein!' : '✨ Cleared!', '#7ef0c9');
+    burst(c, r, '#ffffff', 10);
+  }
+}
+
+/* ================= EXPEDITIONS (Module 4.4) ================= */
+function expeditionRunning(){ return !!expedition; }
+function canSendExpedition(site){
+  if(expedition) return 'An expedition is already out!';
+  if(!buildings.some(b => b.type === 'outpost')) return 'Build an 🏕️ Expedition Outpost first!';
+  if(site.needHero && !Object.values(heroes).some(h => h.unlocked)) return 'This site needs a hero!';
+  const avail = survivors.filter(s => s.state !== 'expedition' && s.health > 40);
+  if(avail.length < site.squad) return `Need ${site.squad} healthy survivors!`;
+  return null;
+}
+function sendExpedition(site){
+  const err = canSendExpedition(site);
+  if(err){ toast(err); snd('bad'); return; }
+  const hero = Object.keys(heroes).find(k => heroes[k].unlocked);
+  const squad = survivors.filter(s => s.state !== 'expedition' && s.health > 40).slice(0, site.squad);
+  for(const s of squad){
+    // release from work
+    for(const b of buildings){
+      const i = b.workers.indexOf(s.id);
+      if(i >= 0) b.workers.splice(i, 1);
+    }
+    s.work = null; s.state = 'expedition';
+    s.tx = ox + (COLS + 1.5) * S; s.ty = s.y;
+  }
+  let time = site.time;
+  if(heroes.pip && heroes.pip.unlocked && buildings.some(b => b.type === 'outpost' && heroes.pip.assignedTo === b.id)) time *= 0.75;
+  expedition = {site, until: now + time, squad: squad.map(s => s.id), hero, total: time};
+  toast(`${site.e} Expedition to ${site.name} — back in ${Math.round(time)}s!`);
+  snd('click');
+}
+function expeditionTick(){
+  if(!expedition || now < expedition.until) return;
+  const {site, squad, hero} = expedition;
+  let mult = 1;
+  if(hero === 'boris') mult += 0.25; // timber: wood-heavy bonus applied below
+  if(hero === 'pip')   mult += 0.25;
+  const gain = {};
+  for(const k in site.loot){
+    const [lo, hi] = site.loot[k];
+    let v = (lo + Math.random() * (hi - lo)) * mult;
+    if(k === 'wood' && hero === 'boris') v *= 1.5;      // Timber!
+    if(k === 'food' && hero === 'esme') v += 20;        // Hearty Stew
+    gain[k] = Math.round(v);
+    res[k] += gain[k];
+  }
+  for(const sid of squad){
+    const s = survivors.find(v => v.id === sid);
+    if(s){ s.state = 'idle'; s.tx = ox + COLS * S - 30; s.ty = oy + S * 3.2; s.energy = Math.max(20, s.energy - 25); }
+  }
+  if(site.unlocks && heroes[site.unlocks] && !heroes[site.unlocks].unlocked){
+    heroes[site.unlocks].unlocked = true;
+    heroes[site.unlocks].assignedTo = null;
+    toast(`🌟 ${HEROES[site.unlocks].name} joined Frost Haven!`);
+    confetti(); snd('hero');
+  } else {
+    toast(`${site.e} Squad returned: +${gain.wood}🪵 +${gain.coal}⚫ +${gain.food}🍲`);
+    snd('arrive');
+  }
+  expedition = null;
+  if(panelFor === 'outpost') openPanel('outpost');
+}
+
+/* ================= BUILDING / CLEARING (Module 4.3) ================= */
+function canAfford(cost){ for(const k in cost) if((res[k] || 0) < cost[k]) return false; return true; }
+function payCost(cost){ for(const k in cost) res[k] -= cost[k]; }
+function costText(cost){ return Object.entries(cost).map(([k, v]) => `${v}${{wood:'🪵',coal:'⚫',food:'🍲'}[k]}`).join(' '); }
+function isBuildable(c, r){
+  if(c < 0 || c >= COLS || r < 0 || r >= ROWS) return false;
+  const t = grid[r][c];
+  if(!t.revealed) return false;
+  if(t.building || t.clearing) return false;
+  if(t.type !== 'clear') return false;   // build on cleared land (forest/coal tiles give bonuses instead)
+  if(c === furnace.c && r === furnace.r) return false;
+  return true;
+}
+function placeBuilding(type, c, r){
+  const def = BUILD[type];
+  if(!canAfford(def.cost)){ toast('Not enough resources!'); snd('bad'); return; }
+  if(!isBuildable(c, r)){ toast('Tap a glowing ✨ cleared tile!'); snd('bad'); return; }
+  payCost(def.cost);
+  const b = {id: bidSeq++, type, c, r, workers: [], hero: null};
+  grid[r][c].building = b;
+  buildings.push(b);
+  burst(c, r, '#ffd700', 16);
+  addFloater(c, r, def.e + ' Built!', '#7ef0c9');
+  snd('build');
+  armed = null; renderBuildBar();
+  if(type === 'outpost') toast('🏕️ Outpost ready! Tap it to send expeditions!');
+}
+function clearSnowTile(c, r){
+  const t = grid[r][c];
+  if(t.revealed || t.clearing) return;
+  if(!canAfford(CLEAR_COST)){ toast(`Clearing snow costs ${costText(CLEAR_COST)}`); snd('bad'); return; }
+  payCost(CLEAR_COST);
+  t.clearing = {until: now + CLEAR_TIME, doneAt: now + CLEAR_TIME};
+  addFloater(c, r, '🧹 Clearing...', '#bfeaff');
+  snd('clear');
+  burst(c, r, '#ffffff', 8);
+}
+function upgradeFurnace(){
+  if(furnace.level >= 4){ toast('🔥 Furnace is at max level!'); return; }
+  const cost = {wood: FURNACE.upCost[furnace.level]};
+  if(!canAfford(cost)){ toast(`Upgrade needs ${costText(cost)}`); snd('bad'); return; }
+  payCost(cost);
+  furnace.level++;
+  if(!furnace.lit && res.coal > 1) furnace.lit = true;
+  burst(furnace.c, furnace.r, '#ff7b00', 26);
+  addFloater(furnace.c, furnace.r, `🔥 Level ${furnace.level}!`, '#ffb46e');
+  toast(`🔥 Furnace level ${furnace.level} — bigger warm radius!`);
+  snd('build');
+  openPanel('furnace');
+}
+
+/* ================= DAY CYCLE & WIN ================= */
+function dayTick(dt){
+  gameMin += MIN_PER_S * dt;
+  if(gameMin >= 1440){
+    gameMin -= 1440; day++;
+    // a new survivor arrives each morning if there is a free bed
+    if(freeBeds() > 0 && survivors.length < 20){
+      const s = newSurvivor(furnace.c - 1, furnace.r);
+      addFloater(furnace.c - 1, furnace.r, `🧑 ${s.name} arrived!`, '#8ee6a8');
+      toast(`🌅 Day ${day}! ${s.name} joined Frost Haven!`);
+      snd('hero');
+    } else {
+      toast(`🌅 Day ${day} in Frost Haven!`);
+    }
+  }
+  // win check: thriving settlement
+  if(!won && survivors.length >= 8 && furnace.level >= 3){
+    won = true;
+    $('winStats').innerHTML = `Day ${day} · ${survivors.length} survivors · Furnace level ${furnace.level}<br>${Object.values(heroes).filter(h => h.unlocked).length}/3 heroes found`;
+    $('winOverlay').classList.add('show');
+    confetti(); snd('win');
+  }
+}
+
+/* ================= RENDER ================= */
+function resize(){
+  const wrap = $('wrap');
+  const W = Math.min(wrap.clientWidth, 920), H = window.innerHeight;
+  S = Math.max(34, Math.min(72, Math.floor(Math.min(W / COLS, (H - 320) / ROWS))));
+  canvas.width = COLS * S; canvas.height = ROWS * S;
+  ox = 0; oy = 0;
+}
+function rr(x, y, w, h, r){
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function emoji(e, x, y, size){
+  ctx.font = size + 'px "Segoe UI Emoji","Apple Color Emoji",sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(e, x, y);
+}
+function draw(){
+  const W = canvas.width, H = canvas.height;
+  const night = isNight();
+  // sky
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  if(night){ g.addColorStop(0, '#101820'); g.addColorStop(1, '#22344a'); }
+  else { g.addColorStop(0, '#bfe6f7'); g.addColorStop(1, '#e0f7fa'); }
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+  // tiles
+  for(let r = 0; r < ROWS; r++) for(let c = 0; c < COLS; c++){
+    const t = grid[r][c];
+    const [x, y] = cellToPx(c, r);
+    const X = ox + c * S, Y = oy + r * S;
+    if(!t.revealed){
+      // snow tile
+      ctx.fillStyle = night ? '#33465e' : '#eef8fc';
+      rr(X + 2, Y + 2, S - 4, S - 4, 10); ctx.fill();
+      ctx.fillStyle = night ? '#42586f' : '#ffffff';
+      rr(X + 6, Y + 6, S - 12, S - 12, 8); ctx.fill();
+      if(t.clearing){
+        // shovel progress ring
+        const p = 1 - Math.max(0, (t.clearing.doneAt - now) / CLEAR_TIME);
+        ctx.strokeStyle = '#ffd700'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(x, y, S * .32, -Math.PI / 2, -Math.PI / 2 + p * 6.283); ctx.stroke();
+        emoji('🧹', x, y, S * .45);
+      } else {
+        ctx.fillStyle = night ? '#9fb8cc' : '#a9cfe0';
+        ctx.font = Math.floor(S * .2) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('❄', x, y + S * .1);
+      }
+    } else {
+      // revealed ground
+      ctx.fillStyle = night ? '#2c4054' : (t.type === 'clear' ? '#cdeef5' : t.type === 'forest' ? '#bfe6cf' : '#d8d3c8');
+      rr(X + 2, Y + 2, S - 4, S - 4, 10); ctx.fill();
+      if(!t.building){
+        if(t.type === 'forest'){ emoji('🌲', x - S * .15, y, S * .42); emoji('🌲', x + S * .2, y + S * .12, S * .34); }
+        else if(t.type === 'coal'){ emoji('⛰️', x, y, S * .42); emoji('⚫', x + S * .22, y + S * .2, S * .26); }
+        else if(armed && isBuildable(c, r)){
+          ctx.strokeStyle = '#ffd700'; ctx.lineWidth = 3; ctx.setLineDash([6, 4]);
+          rr(X + 4, Y + 4, S - 8, S - 8, 10); ctx.stroke(); ctx.setLineDash([]);
+          emoji('✨', x, y, S * .3);
+        }
+      }
+    }
+  }
+
+  // furnace heat radius glow (over the ground, under buildings)
+  if(furnace.lit){
+    const [fx, fy] = cellToPx(furnace.c, furnace.r);
+    const R = FURNACE.radius[furnace.level] * S;
+    const rg = ctx.createRadialGradient(fx, fy, S * .4, fx, fy, R);
+    rg.addColorStop(0, night ? 'rgba(255,123,0,.45)' : 'rgba(255,123,0,.30)');
+    rg.addColorStop(.7, 'rgba(255,150,40,.14)');
+    rg.addColorStop(1, 'rgba(255,123,0,0)');
+    ctx.fillStyle = rg;
+    ctx.beginPath(); ctx.arc(fx, fy, R, 0, 6.283); ctx.fill();
+    // dashed warm edge so kids see the safe zone
+    ctx.strokeStyle = 'rgba(255,160,60,.5)'; ctx.lineWidth = 2; ctx.setLineDash([8, 7]);
+    ctx.beginPath(); ctx.arc(fx, fy, R, 0, 6.283); ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  // furnace
+  {
+    const [x, y] = cellToPx(furnace.c, furnace.r);
+    const X = ox + furnace.c * S, Y = oy + furnace.r * S;
+    ctx.fillStyle = '#5b4a3f'; rr(X + 4, Y + S * .3, S - 8, S * .62, 8); ctx.fill();
+    ctx.fillStyle = '#7a6253'; rr(X + 8, Y + S * .36, S - 16, S * .5, 6); ctx.fill();
+    if(furnace.lit){
+      const flick = 1 + Math.sin(now * 9) * .08;
+      emoji('🔥', x, y - S * .05, S * .5 * flick);
+      ctx.shadowColor = '#ff7b00'; ctx.shadowBlur = 18;
+      ctx.fillStyle = 'rgba(255,150,40,.5)';
+      ctx.beginPath(); ctx.arc(x, y + S * .3, S * .14, 0, 6.283); ctx.fill();
+      ctx.shadowBlur = 0;
+    } else {
+      emoji('💨', x, y - S * .05, S * .42);
+    }
+    // level pips
+    ctx.fillStyle = '#ffd700';
+    for(let i = 0; i < furnace.level; i++){ ctx.beginPath(); ctx.arc(X + 10 + i * 8, Y + 8, 3, 0, 6.283); ctx.fill(); }
+  }
+
+  // buildings
+  for(const b of buildings){
+    const X = ox + b.c * S, Y = oy + b.r * S;
+    const [x, y] = cellToPx(b.c, b.r);
+    // house base
+    ctx.fillStyle = night ? '#4a5a6a' : '#8a6a4f';
+    rr(X + 6, Y + S * .34, S - 12, S * .58, 6); ctx.fill();
+    ctx.fillStyle = night ? '#5d7184' : '#a8845f';
+    rr(X + 10, Y + S * .4, S - 20, S * .46, 4); ctx.fill();
+    // roof
+    ctx.fillStyle = '#e0f7fa';
+    ctx.beginPath();
+    ctx.moveTo(X + 4, Y + S * .38); ctx.lineTo(x, Y + S * .08); ctx.lineTo(X + S - 4, Y + S * .38);
+    ctx.closePath(); ctx.fill();
+    emoji(BUILD[b.type].e, x, y + S * .14, S * .34);
+    // worker pips
+    const slots = workerSlots(b);
+    for(let i = 0; i < slots; i++){
+      ctx.fillStyle = i < b.workers.length ? '#2ecc71' : 'rgba(255,255,255,.55)';
+      ctx.beginPath(); ctx.arc(X + 9 + i * 9, Y + S - 8, 3.4, 0, 6.283); ctx.fill();
+    }
+    // hero marker
+    for(const k in heroes) if(heroes[k].assignedTo === b.id) emoji(HEROES[k].e, X + S - 10, Y + 10, S * .26);
+  }
+
+  // survivors
+  for(const s of survivors){
+    ctx.save();
+    ctx.translate(s.x, s.y);
+    if(s.asleep){
+      ctx.globalAlpha = .85;
+      emoji('😴', 0, 0, S * .34);
+      emoji('💤', 8, -12, S * .2);
+    } else {
+      // body
+      ctx.fillStyle = s.coat;
+      ctx.beginPath(); ctx.arc(0, 2, S * .16, 0, 6.283); ctx.fill();
+      ctx.fillStyle = '#ffd9b3';
+      ctx.beginPath(); ctx.arc(0, -S * .12, S * .11, 0, 6.283); ctx.fill();
+      ctx.fillStyle = s.coat;
+      ctx.beginPath(); ctx.arc(0, -S * .17, S * .1, Math.PI, 0); ctx.fill();
+      if(s.state === 'expedition') emoji('🎒', 9, 0, S * .2);
+      // need badges (Module 1): worst need shown
+      const worst = worstNeed(s);
+      if(worst < 35){
+        const icon = worst === s.warmth ? '❄️' : worst === s.hunger ? '🍲' : '😪';
+        const bob = Math.sin(now * 4) * 2;
+        emoji(icon, 0, -S * .34 + bob, S * .22);
+        ctx.fillStyle = worst < 18 ? '#e8563f' : '#f4a51c';
+        ctx.beginPath(); ctx.arc(S * .14, -S * .3 + bob, 3, 0, 6.283); ctx.fill();
+      } else if(s.health < 50){
+        emoji('💊', 0, -S * .34, S * .2);
+      } else if(worst > 70){
+        emoji('😊', 0, -S * .32, S * .18);
+      }
+    }
+    ctx.restore();
+  }
+
+  // particles
+  for(const p of parts){
+    ctx.globalAlpha = Math.max(0, p.life / p.max);
+    ctx.fillStyle = p.color;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // floaters
+  for(const f of floaters){
+    ctx.globalAlpha = Math.min(1, f.life * 2);
+    ctx.font = '700 ' + Math.floor(S * .22) + 'px "Baloo 2", sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.strokeStyle = 'rgba(16,24,32,.7)'; ctx.lineWidth = 3;
+    ctx.strokeText(f.txt, f.x, f.y);
+    ctx.fillStyle = f.color;
+    ctx.fillText(f.txt, f.x, f.y);
+  }
+  ctx.globalAlpha = 1;
+
+  // expedition banner
+  if(expedition){
+    const left = Math.max(0, expedition.until - now);
+    ctx.fillStyle = 'rgba(16,24,32,.8)';
+    rr(W / 2 - 130, 8, 260, 26, 13); ctx.fill();
+    ctx.fillStyle = '#7ef0c9';
+    ctx.font = '700 13px "Baloo 2", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(`${expedition.site.e} ${expedition.site.name} — ${Math.ceil(left)}s`, W / 2, 21);
+  }
+}
+
+/* ================= INPUT ================= */
+canvas.addEventListener('pointerdown', ev => {
+  const rect = canvas.getBoundingClientRect();
+  const x = (ev.clientX - rect.left) * (canvas.width / rect.width);
+  const y = (ev.clientY - rect.top) * (canvas.height / rect.height);
+  const [c, r] = pxToCell(x, y);
+  if(c < 0 || c >= COLS || r < 0 || r >= ROWS) return;
+  // furnace?
+  if(c === furnace.c && r === furnace.r){ snd('click'); openPanel('furnace'); return; }
+  const t = grid[r][c];
+  if(armed){
+    placeBuilding(armed, c, r);
+    return;
+  }
+  if(t.building){ snd('click'); t.building.type === 'outpost' ? openPanel('outpost') : openPanel(t.building); return; }
+  if(!t.revealed){ clearSnowTile(c, r); return; }
+  closePanel();
+});
+
+/* ================= PANEL UI ================= */
+function openPanel(target){
+  panelFor = target;
+  const p = $('panel');
+  p.classList.add('show');
+  if(target === 'furnace') panelFurnace();
+  else if(target === 'outpost') panelOutpost();
+  else panelBuilding(target);
+}
+function closePanel(){ panelFor = null; $('panel').classList.remove('show'); }
+function heroPickRow(b){
+  const avail = Object.keys(heroes).filter(k => heroes[k].unlocked);
+  if(!avail.length) return '';
+  let html = '<div class="sub">Assign a hero:</div><div class="row">';
+  for(const k of avail){
+    const h = heroes[k];
+    const here = h.assignedTo === b.id;
+    const match = HEROES[k].boost === b.type;
+    html += `<button class="hero-pick ${here ? 'on' : ''}" onclick="assignHero('${k}',${b.id})" title="${HEROES[k].name}">
+      ${HEROES[k].e}${match ? ' ★' : ''}</button>`;
+  }
+  return html + '</div>';
+}
+window.assignHero = function(k, bid){
+  const b = buildings.find(v => v.id === bid);
+  if(heroes[k].assignedTo === bid) heroes[k].assignedTo = null;
+  else {
+    for(const kk in heroes) if(heroes[kk].assignedTo === bid && kk !== k) heroes[kk].assignedTo = null;
+    heroes[k].assignedTo = bid;
+  }
+  snd('hero');
+  if(b) openPanel(b);
+};
+window.panelAction = function(act, arg){
+  if(act === 'upgrade') upgradeFurnace();
+  else if(act === 'relight'){ if(res.coal > 0){ furnace.lit = true; snd('build'); toast('🔥 The furnace roars back to life!'); openPanel('furnace'); } }
+  else if(act === 'addW') panelAddWorker(arg);
+  else if(act === 'subW') panelSubWorker(arg);
+  else if(act === 'demolish') panelDemolish(arg);
+  else if(act === 'exped') sendExpedition(SITES[arg]);
+  else if(act === 'close') closePanel();
+};
+function panelFurnace(){
+  const lit = furnace.lit, lvl = furnace.level;
+  $('panel').innerHTML = `
+    <h3>🔥 Heart Furnace — Level ${lvl}</h3>
+    <div class="sub">Heat radius: <b>${FURNACE.radius[lvl].toFixed(1)}</b> tiles · Max warmth: <b>+${FURNACE.maxHeat[lvl]}°</b><br>
+    Burns <b>${FURNACE.burn[lvl].toFixed(2)}⚫/s</b> ${lit ? '· 🔥 burning' : '· 💨 OUT — add coal!'}</div>
+    ${!lit && res.coal > 0 ? '<button class="go" onclick="panelAction(\'relight\')">🔥 Relight Furnace</button>' : ''}
+    ${lvl < 4 ? `<button class="go" onclick="panelAction('upgrade')">⬆️ Upgrade — ${FURNACE.upCost[lvl]}🪵</button>` : '<div class="sub">⭐ Max level!</div>'}
+    <button class="go" style="background:#7a8ba0" onclick="panelAction('close')">Close</button>`;
+}
+function panelBuilding(b){
+  const def = BUILD[b.type];
+  const slots = workerSlots(b);
+  $('panel').innerHTML = `
+    <h3>${def.e} ${def.name}</h3>
+    <div class="sub">${def.d}${def.slots ? ` · ${b.workers.length}/${slots} workers` : ''}${buildingMult(b) > 1 ? ` · ✨ x${buildingMult(b).toFixed(1)} boost` : ''}</div>
+    ${def.slots ? `<div class="row">
+      <button class="wk" onclick="panelAction('subW',${b.id})">➖</button>
+      <span style="color:#fff;font-weight:800">👷 ${b.workers.length}/${slots}</span>
+      <button class="wk" onclick="panelAction('addW',${b.id})">➕</button>
+    </div>` : ''}
+    ${heroPickRow(b)}
+    <button class="go" style="background:#c0453b" onclick="panelAction('demolish',${b.id})">🗑️ Demolish (refund half 🪵)</button>
+    <button class="go" style="background:#7a8ba0" onclick="panelAction('close')">Close</button>`;
+}
+function panelOutpost(){
+  let html = '<h3>🏕️ Expedition Outpost</h3><div class="sub">Send squads to find loot and lost heroes!</div>';
+  if(expedition){
+    html += `<div class="sub">${expedition.site.e} Squad at ${expedition.site.name} — back in ${Math.ceil(expedition.until - now)}s…</div>`;
+  } else {
+    SITES.forEach((site, i) => {
+      const err = canSendExpedition(site);
+      html += `<button class="go" ${err ? 'disabled style="opacity:.45"' : ''} onclick="panelAction('exped',${i})">
+        ${site.e} ${site.name} · ${site.time}s · squad ${site.squad}${site.needHero ? ' + hero' : ''}
+        ${site.unlocks && !heroes[site.unlocks].unlocked ? ' · 🌟 find hero!' : ''}</button>
+        <div class="sub">${site.d}${err ? ' — ' + err : ''}</div>`;
+    });
+  }
+  html += '<button class="go" style="background:#7a8ba0" onclick="panelAction(\'close\')">Close</button>';
+  $('panel').innerHTML = html;
+}
+function panelAddWorker(bid){
+  const b = buildings.find(v => v.id === bid);
+  if(b.workers.length >= workerSlots(b)){ toast('All slots full!'); return; }
+  const s = survivors.find(v => !v.work && v.state !== 'expedition');
+  if(!s){ toast('No free survivor! Clear dorms & wait for morning arrivals.'); snd('bad'); return; }
+  s.work = bid; b.workers.push(s.id); s.asleep = false;
+  gotoWork(s, b); snd('click');
+  openPanel(b);
+}
+function panelSubWorker(bid){
+  const b = buildings.find(v => v.id === bid);
+  const sid = b.workers.pop();
+  if(sid != null){
+    const s = survivors.find(v => v.id === sid);
+    if(s){ s.work = null; s.state = 'idle'; }
+    snd('click');
+  }
+  openPanel(b);
+}
+function panelDemolish(bid){
+  const i = buildings.findIndex(v => v.id === bid);
+  if(i < 0) return;
+  const b = buildings[i];
+  unassignAll(b);
+  for(const k in heroes) if(heroes[k].assignedTo === bid) heroes[k].assignedTo = null;
+  res.wood += Math.floor((BUILD[b.type].cost.wood || 0) / 2);
+  grid[b.r][b.c].building = null;
+  buildings.splice(i, 1);
+  addFloater(b.c, b.r, '🗑️ Removed', '#bfeaff');
+  snd('click'); closePanel();
+}
+
+/* ================= BUILD BAR & HUD ================= */
+function renderBuildBar(){
+  const bar = $('buildBar');
+  bar.innerHTML = '';
+  for(const k in BUILD){
+    const def = BUILD[k];
+    const el = document.createElement('div');
+    el.className = 'bw' + (armed === k ? ' armed' : '');
+    el.innerHTML = `<div class="te">${def.e}</div><div class="tn">${def.name}</div><div class="tc">${costText(def.cost)}</div>`;
+    el.onclick = () => {
+      armed = (armed === k) ? null : k;
+      snd('click');
+      renderBuildBar();
+      if(armed) toast(`Tap a glowing ✨ cleared tile to place the ${def.name}`);
+    };
+    bar.appendChild(el);
+  }
+}
+function updateHUD(){
+  $('woodB').textContent = `🪵 ${Math.floor(res.wood)}`;
+  $('coalB').textContent = `⚫ ${Math.floor(res.coal)}`;
+  $('foodB').textContent = `🍲 ${Math.floor(res.food)}`;
+  $('popB').textContent = `🧑 ${survivors.length}`;
+  $('dayB').textContent = `📅 Day ${day}`;
+  const T = outdoorTemp();
+  $('tempB').textContent = `🌡️ ${T >= 0 ? '+' : ''}${T.toFixed(0)}°`;
+  $('tempB').style.borderColor = T < -10 ? '#7ef0c9' : '#ffd700';
+  const hh = Math.floor(gameMin / 60), mm = Math.floor(gameMin % 60);
+  $('clock').textContent = `${isNight() ? '🌙' : '☀️'} ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+  // low resource warnings
+  if(res.coal < 8 && furnace.lit && Math.floor(now) % 10 === 0) $('coalB').style.borderColor = '#e8563f';
+  else $('coalB').style.borderColor = '#b9c6d4';
+}
+
+/* ================= GRID SETUP ================= */
+function makeGrid(){
+  grid = [];
+  for(let r = 0; r < ROWS; r++){
+    const row = [];
+    for(let c = 0; c < COLS; c++){
+      const d = tileDist(c, r, FC, FR);
+      const revealed = d <= 2.6;
+      let type = 'clear';
+      if(!revealed){
+        const h = (c * 31 + r * 17 + 7) % 100;
+        type = h < 18 ? 'forest' : h < 30 ? 'coal' : h < 40 ? 'chest' : 'clear';
+      }
+      row.push({type, revealed, building: null, clearing: null});
+    }
+    grid.push(row);
+  }
+  grid[FR][FC].type = 'furnace';
+}
+
+/* ================= INIT & LOOP ================= */
+function startGame(modeKey){
+  mode = modeKey; cfg = MODES[mode];
+  localStorage.setItem('fh_mode', mode);
+  res = {wood: cfg.wood, coal: cfg.coal, food: cfg.food};
+  buildings = []; survivors = []; floaters = []; parts = [];
+  heroes = {boris: {unlocked: false, assignedTo: null}, esme: {unlocked: false, assignedTo: null}, pip: {unlocked: false, assignedTo: null}};
+  furnace = {c: FC, r: FR, level: 1, lit: true};
+  gameMin = 480; day = 1; expedition = null; armed = null; bidSeq = 1; sidSeq = 1;
+  won = false; now = 0; last = performance.now();
+  makeGrid();
+  for(let i = 0; i < cfg.pop0; i++){
+    const s = newSurvivor(FC + (i % 3) - 1, FR + 1 + (i > 2 ? 1 : 0));
+    s.warmth = 90; s.hunger = 80;
+  }
+  $('modeOverlay').classList.remove('show');
+  $('modeClose').style.display = 'inline-block';
+  $('winOverlay').classList.remove('show');
+  renderBuildBar();
+  closePanel();
+  running = true;
+  toast('🔥 Keep the furnace burning — tap snow tiles to clear them!');
+}
+function loop(t){
+  if(!running){ requestAnimationFrame(loop); return; }
+  const dt = Math.min(0.1, (t - last) / 1000); last = t;
+  now += dt;
+  dayTick(dt);
+  economyTick(dt);
+  survivorTick(dt);
+  expeditionTick();
+  for(const p of parts){ p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 60 * dt; }
+  parts = parts.filter(p => p.life > 0);
+  for(const f of floaters){ f.life -= dt * .7; f.y -= 18 * dt; }
+  floaters = floaters.filter(f => f.life > 0);
+  updateHUD();
+  draw();
+  requestAnimationFrame(loop);
+}
+
+/* ================= TOOLBAR & MODE ================= */
+$('homeBtn').onclick = () => location.href = '../index.html';
+$('restartBtn').onclick = () => { snd('click'); $('modeOverlay').classList.add('show'); };
+$('agesBtn').onclick = () => { snd('click'); $('modeOverlay').classList.add('show'); };
+$('fsBtn').onclick = () => {
+  if(document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen().catch(() => {});
+};
+document.addEventListener('fullscreenchange', () => {
+  $('fsBtn').textContent = document.fullscreenElement ? '🔲' : '⛶';
+  setTimeout(resize, 100);
+});
+$('soundBtn').onclick = () => {
+  soundOn = !soundOn;
+  localStorage.setItem('fh_sound', soundOn ? 'on' : 'off');
+  $('soundBtn').textContent = soundOn ? '🔊' : '🔇';
+  snd('click');
+};
+$('soundBtn').textContent = soundOn ? '🔊' : '🔇';
+$('keepBtn').onclick = () => { $('winOverlay').classList.remove('show'); };
+$('modeClose').onclick = () => { $('modeOverlay').classList.remove('show'); snd('click'); };
+
+function renderModeCards(){
+  const el = $('modeCards');
+  el.innerHTML = '';
+  for(const k in MODES){
+    const m = MODES[k];
+    const card = document.createElement('div');
+    card.className = 'mode-card';
+    card.innerHTML = `<div class="emo">${m.emoji}</div><h3>${m.label}</h3><div class="ages">${m.ages}</div><div class="d">${m.desc}</div>`;
+    card.onclick = () => { snd('click'); startGame(k); };
+    el.appendChild(card);
+  }
+}
+renderModeCards();
+window.addEventListener('resize', resize);
+resize();
+$('modeOverlay').classList.add('show');
+requestAnimationFrame(loop);
+</script>
+<script>
+/* ================= MUSIC (shared) ================= */
+(function(){
+  const MUSIC_URL = 'https://in.arenahd.eu/memfs/4175bef3-2d3c-47b8-b58b-e3832ff49ab0.m3u8';
+  const KEY = 'mg_music';
+  const btn = $('musicBtn');
+  let video = document.createElement('video');
+  video.id = 'bgMusic'; video.playsInline = true; video.loop = true;
+  video.style.display = 'none';
+  document.body.appendChild(video);
+  let hls = null;
+  function on(){
+    if(window.Hls && Hls.isSupported()){
+      hls = hls || new Hls();
+      hls.loadSource(MUSIC_URL); hls.attachMedia(video);
+    } else if(video.canPlayType('application/vnd.apple.mpegurl')){
+      video.src = MUSIC_URL;
+    }
+    video.volume = .45;
+    video.play().catch(() => {});
+    btn.textContent = '🎵';
+    localStorage.setItem(KEY, 'on');
+  }
+  function off(){
+    video.pause();
+    btn.textContent = '🚫🎵';
+    localStorage.setItem(KEY, 'off');
+  }
+  btn.onclick = () => { (localStorage.getItem(KEY) === 'on') ? off() : on(); };
+  btn.textContent = localStorage.getItem(KEY) === 'on' ? '🎵' : '🚫🎵';
+  if(localStorage.getItem(KEY) === 'on'){
+    const kick = () => { on(); document.removeEventListener('pointerdown', kick); };
+    document.addEventListener('pointerdown', kick);
+  }
+})();
+</script>
+</body>
+</html>
