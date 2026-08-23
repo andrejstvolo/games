@@ -2,7 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#241040">
+<link rel="manifest" href="../manifest.json">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
 <title>Magic Sort — Water Sort Puzzle for Kids</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -10,8 +16,8 @@
   body {
     font-family:'Segoe UI', system-ui, -apple-system, sans-serif;
     background: radial-gradient(1200px 800px at 50% -10%, #3b1d6e 0%, #241040 45%, #150826 100%);
-    color:#fff; min-height:100vh; display:flex; flex-direction:column; align-items:center;
-    overflow-x:hidden; user-select:none;
+    color:#fff; min-height:100dvh; display:flex; flex-direction:column; align-items:center;
+    overflow-x:hidden; user-select:none; -webkit-user-select:none; overscroll-behavior:none; touch-action:manipulation;
   }
   #stars { position:fixed; inset:0; pointer-events:none; z-index:0; }
   .star { position:absolute; background:#fff; border-radius:50%; opacity:.7; animation:twinkle linear infinite; }
@@ -247,7 +253,8 @@ const SYMBOLS = ['❤️','💧','⭐','🍇','🍀','🍊','🫐','🌸','🍏'
 const MODES = {
   tiny:   {label:'Tiny Wizards',   ages:'Ages 3–5',  emoji:'🐣', cap:3, base:2, every:2, max:5,  empties:3, symbols:true,  desc:'Big bottles, few colors, and picture clues on every drop'},
   junior: {label:'Junior Wizards', ages:'Ages 6–9',  emoji:'🧙', cap:4, base:4, every:2, max:9,  empties:2, symbols:false, desc:'The classic magic-sort adventure'},
-  master: {label:'Master Wizards', ages:'Ages 10+',  emoji:'🧝', cap:4, base:6, every:1, max:12, empties:2, symbols:false, desc:'Many colors, sneaky puzzles — real brain magic'}
+  master: {label:'Master Wizards', ages:'Ages 10+',  emoji:'🧝', cap:4, base:6, every:1, max:12, empties:2, symbols:false, desc:'Many colors, sneaky puzzles — real brain magic'},
+  expert: {label:'Grand Wizards',  ages:'Adults',    emoji:'🧙‍♂️', cap:4, base:9, every:1, max:12, empties:2, symbols:false, desc:'9 colors from level 1 — the toughest potions, brewed for grown-ups'}
 };
 const PRAISE = ['Great job! 🌟','Amazing! ✨','You did it! 🎉','Super sorting! 💫','Brilliant! 🏆','Magic! 🔮'];
 
