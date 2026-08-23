@@ -344,6 +344,7 @@ function newPiece(t, r, c, sp){
 }
 function renderPiece(p){
   let el = pieceEls[p.id];
+  pieceById[p.id] = p;   // keep map in sync — dealBoard() resets it before re-rendering
   if(!el){
     el = document.createElement('div');
     el.dataset.pid = p.id;
