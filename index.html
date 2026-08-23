@@ -2,14 +2,21 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#241040">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>Magic Games — Fun for Kids</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   body {
     font-family:'Segoe UI', system-ui, -apple-system, sans-serif;
     background: radial-gradient(1200px 800px at 50% -10%, #3b1d6e 0%, #241040 45%, #150826 100%);
-    color:#fff; min-height:100vh; display:flex; flex-direction:column; align-items:center;
+    color:#fff; min-height:100dvh; display:flex; flex-direction:column; align-items:center;
+    overscroll-behavior:none; touch-action:manipulation;
     justify-content:center; padding:30px 16px; user-select:none;
   }
   #stars { position:fixed; inset:0; pointer-events:none; z-index:0; }

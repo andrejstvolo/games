@@ -1,0 +1,14 @@
+{
+  "name": "Magic Games",
+  "short_name": "Magic Games",
+  "description": "A collection of fun browser games for kids and grown-ups",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#150826",
+  "theme_color": "#241040",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
