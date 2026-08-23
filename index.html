@@ -46,22 +46,61 @@
 <header>
   <h1>✨ Magic Games ✨</h1>
   <p>Pick a game and play — made for kids of all ages!</p>
+  <button id="musicBtn" style="margin-top:14px;font-family:inherit;font-size:14px;font-weight:600;color:#fff;cursor:pointer;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:8px 18px;">🎵 Music: off</button>
 </header>
 <div id="games">
-  <a class="game" href="magic-sort/">
+  <a class="game" href="magic-sort/index.html">
     <div class="emo">🧪</div>
     <h2>Magic Sort</h2>
     <p>Pour glowing potions between bottles and sort every color. Three age modes!</p>
     <span class="play">▶ Play</span>
   </a>
-  <a class="game" href="gem-kingdom/">
+  <a class="game" href="gem-kingdom/index.html">
     <div class="emo">💎</div>
     <h2>Gem Kingdom</h2>
     <p>Swap fruits and gems, match 3 or more, blast rockets and rainbows!</p>
     <span class="play">▶ Play</span>
   </a>
+  <a class="game" href="tower-defense/index.html">
+    <div class="emo">🏰</div>
+    <h2>Tower Defense</h2>
+    <p>Build towers and stop the monsters from reaching your castle!</p>
+    <span class="play">▶ Play</span>
+  </a>
 </div>
 <footer>More games coming soon 🎮</footer>
+<video id="bgMusic" style="display:none" playsinline></video>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
+<script>
+/* ---------- background music (HLS stream) ---------- */
+const MUSIC_URL = 'https://in.arenahd.eu/memfs/4175bef3-2d3c-47b8-b58b-e3832ff49ab0.m3u8';
+let musicOn = localStorage.getItem('mg_music') === 'on';
+let hls = null;
+function initMusic(){
+  const v = document.getElementById('bgMusic');
+  if(v.canPlayType('application/vnd.apple.mpegurl')) v.src = MUSIC_URL;
+  else if(window.Hls && Hls.isSupported()){
+    hls = new Hls();
+    hls.loadSource(MUSIC_URL);
+    hls.attachMedia(v);
+  }
+}
+function updateMusicBtn(){
+  document.getElementById('musicBtn').textContent = musicOn ? '🎵 Music: on' : '🎵 Music: off';
+}
+function toggleMusic(){
+  const v = document.getElementById('bgMusic');
+  musicOn = !musicOn;
+  localStorage.setItem('mg_music', musicOn ? 'on' : 'off');
+  if(musicOn){
+    if(!v.src && !hls) initMusic();
+    v.play().catch(() => { musicOn = false; localStorage.setItem('mg_music','off'); });
+  } else v.pause();
+  updateMusicBtn();
+}
+document.getElementById('musicBtn').addEventListener('click', toggleMusic);
+updateMusicBtn();
+</script>
 <script>
 (function(){
   const wrap = document.getElementById('stars');
